@@ -12,7 +12,7 @@ function decodeBase64Url(value) {
   const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   return Uint8Array.from(atob(padded), ch => ch.charCodeAt(0));
 }
-async function isAdmin(request, env) {
+async function isAccessAdmin(request, env) {
   let domain = String(env.ACCESS_TEAM_DOMAIN || "").replace("https://", "").replace("http://", "");
   if (domain.endsWith("/")) domain = domain.slice(0, -1);
   const audience = String(env.ACCESS_AUD || "");
@@ -43,8 +43,23 @@ async function isAdmin(request, env) {
     return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, signingInput);
   } catch { return false; }
 }
+async function isAdmin(request, env) {
+  if (await isAccessAdmin(request, env)) return true;
+  const token = request.headers.get("X-Admin-Token") || "";
+  if (!token || token.length > 128) return false;
+  try {
+    const hash = await tokenHash(token);
+    const row = await env.DB.prepare("SELECT expires_at FROM admin_sessions WHERE token_hash=?").bind(hash).first();
+    if (!row) return false;
+    if (Number(row.expires_at) <= Math.floor(Date.now() / 1000)) {
+      await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(hash).run();
+      return false;
+    }
+    return true;
+  } catch { return false; }
+}
 async function requireAdmin(request, env) {
-  if (!(await isAdmin(request, env))) return json({ error: "需要通过 Cloudflare Access 管理员验证" }, 403);
+  if (!(await isAdmin(request, env))) return json({ error: "需要管理员登录" }, 403);
   return null;
 }
 async function readJson(request, max = 256_000) {
@@ -126,6 +141,25 @@ async function handle(request, env) {
   if (method === "GET" && path === "/health") {
     try { await env.DB.prepare("SELECT 1 AS ok").first(); await env.MEDIA.list({ limit: 1 }); return json({ status: "ok", service: "qmjy-portal-worker", database: "ok", media: "ok" }); }
     catch { return json({ status: "degraded", service: "qmjy-portal-worker", database: "unavailable_or_unconfigured", media: "unavailable_or_unconfigured" }, 503); }
+  }
+  if (method === "GET" && path === "/admin/check") {
+    const denied = await requireAdmin(request, env);
+    return denied || json({ status: "ok" });
+  }
+  if (method === "POST" && path === "/admin/login") {
+    if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) return json({ error: "管理员密码尚未配置。" }, 503);
+    try {
+      const data = await readJson(request, 4_000);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
+      if (!(await checkRateLimit(env, request, "admin-login", 5, 600))) return bad("登录尝试过于频繁，请 10 分钟后再试。", 429);
+      const password = typeof data.password === "string" ? data.password : "";
+      if (!password || password.length > 256 || !constantTimeTextEqual(password, env.ADMIN_PASSWORD)) return bad("管理员密码错误。", 401);
+      const adminToken = newToken();
+      const expiresAt = Math.floor(Date.now() / 1000) + 43_200;
+      await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at<=?").bind(Math.floor(Date.now() / 1000)).run();
+      await env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(await tokenHash(adminToken), expiresAt).run();
+      return json({ status: "ok", admin_token: adminToken, expires_at: expiresAt });
+    } catch (e) { return e instanceof SyntaxError ? bad("请求格式无效") : bad("管理员登录服务暂不可用", 503); }
   }
   if (method === "GET" && path === "/profile/get") return json(await profileGet(env));
   if (method === "POST" && path === "/profile/update") {
