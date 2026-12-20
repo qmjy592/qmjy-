@@ -31,14 +31,11 @@ Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`�
 
 Access Policy 只允许管理员邮箱。管理界面也支持服务端密码登录：密码只存为 Worker Secret，登录令牌在 D1 中仅保存哈希，12 小时过期。Worker 还会自行验证 `Cf-Access-Jwt-Assertion`：检查 RS256 签名、issuer、audience、过期时间和管理员邮箱。不能只依赖 `Cf-Access-Authenticated-User-Email` 请求头，因为普通客户端可以伪造这个头。
 
-在 Worker Settings → Variables and Secrets 中设置以下普通变量：
+在 Worker Settings → Variables and Secrets 中设置以下 Secrets（部署脚本会交互式写入）：
 
 - `ADMIN_EMAIL`：管理员邮箱
 - `ACCESS_TEAM_DOMAIN`：Access Team domain，例如 `your-team.cloudflareaccess.com`（不要带路径）
 - `ACCESS_AUD`：Access Application 的 AUD tag
-
-在 Worker Secrets 中设置：
-
 - `DEEPSEEK_API_KEY`：新的 DeepSeek API Key
 - `OWNER_MODE_PASSWORD`：新设置的主人模式密码（至少 16 个字符）
 - `ADMIN_PASSWORD`：新设置的管理员密码（至少 16 个字符）
