@@ -80,8 +80,8 @@ class AI(BaseHTTPRequestHandler):
         elif self.path == '/avatar':
             if os.path.exists(AVATAR_FILE):
                 image_data = open(AVATAR_FILE, 'rb').read()
-                if image_data.startswith(b'\\x89PNG\\r\\n\\x1a\\n'): image_type = 'image/png'
-                elif image_data.startswith(b'\\xff\\xd8\\xff'): image_type = 'image/jpeg'
+                if image_data.startswith(b'\x89PNG\r\n\x1a\n'): image_type = 'image/png'
+                elif image_data.startswith(b'\xff\xd8\xff'): image_type = 'image/jpeg'
                 elif image_data.startswith(b'RIFF') and image_data[8:12] == b'WEBP': image_type = 'image/webp'
                 else: image_type = 'application/octet-stream'
                 self.send_response(200); self.send_header('Content-Type', image_type)
