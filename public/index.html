@@ -853,6 +853,32 @@ body.dark #toast {
 }
 </style>
 <!-- Background asset: /bg.png is shipped from public/bg.png; mobile gradient is intentionally unchanged. -->
+
+<style id="DESKTOP_BACKGROUND_FINAL_OVERRIDE_20261220">
+/* Final background authority: desktop always uses the repository image; mobile keeps its gradients. */
+@media screen and (min-width: 769px) {
+  html body, html body.dark {
+    background-image:
+      linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.08)),
+      url("/bg.png") !important;
+    background-color: #dce7f1 !important;
+    background-size: cover, cover !important;
+    background-position: center center, center center !important;
+    background-repeat: no-repeat, no-repeat !important;
+    background-attachment: fixed, fixed !important;
+  }
+}
+@media screen and (max-width: 768px) {
+  html body {
+    background-image: linear-gradient(135deg, #5BCEFA 0%, #F5A9B8 35%, #FFFFFF 50%, #F5A9B8 65%, #5BCEFA 100%) !important;
+    background-attachment: fixed !important;
+  }
+  html body.dark {
+    background-image: linear-gradient(135deg, #2d0a3e 0%, #4a154b 35%, #1a0b2e 50%, #4a154b 65%, #2d0a3e 100%) !important;
+  }
+}
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
