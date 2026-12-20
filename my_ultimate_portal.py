@@ -194,8 +194,12 @@ class AI(BaseHTTPRequestHandler):
             if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
             if len(raw) > 7_000_000: return self.send_json({"error": "头像不能超过 5 MB"}, 400)
             try:
-                with open(AVATAR_FILE, 'wb') as f: f.write(base64.b64decode(raw.decode('utf-8').split(',')[1]))
-                self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+                match = re.fullmatch(r'data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)', raw.decode('utf-8'))
+                if not match: return self.send_json({"error": "头像格式无效"}, 400)
+                image_bytes = base64.b64decode(match.group(2), validate=True)
+                if len(image_bytes) > 5_000_000: return self.send_json({"error": "头像不能超过 5 MB"}, 400)
+                with open(AVATAR_FILE, 'wb') as f: f.write(image_bytes)
+                self.send_json({"status": "ok"})
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/profile/update':
             if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
@@ -222,8 +226,13 @@ class AI(BaseHTTPRequestHandler):
                 if not os.path.exists(cat_dir): os.makedirs(cat_dir)
                 safe_name = "".join([c for c in str(data['name']) if c.isalnum() or c in "._-()[] "])
                 if not safe_name.lower().endswith(('.mp3', '.wav', '.ogg', '.m4a')): safe_name += ".mp3"
-                with open(os.path.join(cat_dir, safe_name), 'wb') as f: f.write(base64.b64decode(data['data'].split(',')[1]))
-                self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+                audio_data = str(data.get('data', ''))
+                match = re.fullmatch(r'data:audio/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)', audio_data)
+                if not match: return self.send_json({"error": "音频数据格式无效"}, 400)
+                audio_bytes = base64.b64decode(match.group(1), validate=True)
+                if len(audio_bytes) > 10_000_000: return self.send_json({"error": "音乐文件不能超过 10 MB"}, 400)
+                with open(os.path.join(cat_dir, safe_name), 'wb') as f: f.write(audio_bytes)
+                self.send_json({"status": "ok"})
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/ai/owner-login':
             if not OWNER_MODE_PASSWORD or len(OWNER_MODE_PASSWORD) < 16: return self.send_json({"error": "主人模式尚未配置或密码强度不足。"}, 503)
