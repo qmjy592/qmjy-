@@ -17,7 +17,9 @@ npx wrangler d1 migrations apply qmjy-portal --remote
 npx wrangler deploy
 ```
 
-Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`，然后运行 `bash tools/cloudflare-setup.sh`。脚本会创建或复用 D1/R2、提示绑定真实 Database ID、执行 migrations、交互式设置 Worker Secrets（含新的主人模式密码）并部署。脚本会先备份原 `wrangler.toml` 到 `build/cloudflare-setup-backup/`。\n\n也可以使用仓库的 GitHub Actions 手动部署工作流；需先在 GitHub 仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 至少需要 Workers Scripts: Edit、D1: Edit、R2 Storage: Edit 权限。
+Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`，然后运行 `bash tools/cloudflare-setup.sh`。脚本会创建或复用 D1/R2、提示绑定真实 Database ID、执行 migrations、交互式设置 Worker Secrets（管理员密码、主人模式密码和 DeepSeek Key）并部署。脚本会先备份原 `wrangler.toml` 到 `build/cloudflare-setup-backup/`。
+
+也可以使用仓库的 GitHub Actions 手动部署工作流；需先在 GitHub 仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 至少需要 Workers Scripts: Edit、D1: Edit、R2 Storage: Edit 权限。
 
 ## 管理员访问安全
 
@@ -27,7 +29,7 @@ Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`�
 - `/upload_avatar`
 - `/music/upload`
 
-Access Policy 只允许管理员邮箱。Worker 还会自行验证 `Cf-Access-Jwt-Assertion`：检查 RS256 签名、issuer、audience、过期时间和管理员邮箱。不能只依赖 `Cf-Access-Authenticated-User-Email` 请求头，因为普通客户端可以伪造这个头。
+Access Policy 只允许管理员邮箱。管理界面也支持服务端密码登录：密码只存为 Worker Secret，登录令牌在 D1 中仅保存哈希，12 小时过期。Worker 还会自行验证 `Cf-Access-Jwt-Assertion`：检查 RS256 签名、issuer、audience、过期时间和管理员邮箱。不能只依赖 `Cf-Access-Authenticated-User-Email` 请求头，因为普通客户端可以伪造这个头。
 
 在 Worker Settings → Variables and Secrets 中设置以下普通变量：
 
@@ -48,7 +50,7 @@ Access Policy 只允许管理员邮箱。Worker 还会自行验证 `Cf-Access-Jw
 - 静态网站由 Workers Assets 提供。
 - 个人资料读取和 Access 管理员写入使用 D1。
 - 论坛内容使用 D1；公开发帖按来源 IP 哈希限流，每 10 分钟最多 5 次。五子棋加入接口每 10 分钟最多 10 次，落子/游戏操作接口每分钟最多 60 次。
-- 头像与音乐使用 R2；上传要求管理员 Access JWT。
+- 头像与音乐使用 R2；上传必须通过管理员 Access JWT 或有效的服务端管理员会话令牌。
 - AI 对话由 Worker 服务端代理 DeepSeek；每个来源 IP 每 10 分钟最多 12 次。主人模式口令和管理员密码只存为 Worker Secret，登录后分别签发 12 小时有效的随机令牌，D1 只保存令牌哈希；前端不再保存或暴露口令。
 - 五子棋离线双人、人机四档难度在浏览器本地运行。
 - 五子棋联机由 D1 保存状态，服务端签发随机会话令牌，仅保存令牌 SHA-256 哈希；服务端忽略客户端提交的角色字段。状态更新使用 D1 版本号 CAS，覆盖双方准备、轮流落子、五连胜、超时、悔棋/和棋请求及确认。
