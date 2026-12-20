@@ -33,6 +33,8 @@ jobs:
           test -s wrangler.toml
           test -s migrations/0001_initial.sql
           test -s migrations/0002_gomoku_version.sql
+          test -s migrations/0003_rate_limits.sql
+          test -s .github/workflows/deploy-cloudflare.yml
           test -s public/index.html
           grep -q 'DEEPSEEK_API_KEY' worker/index.js
           ! grep -Eq 'sk-[A-Za-z0-9]{20,}' my_ultimate_portal.py
