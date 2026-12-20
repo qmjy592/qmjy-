@@ -14,10 +14,6 @@ database_name = "qmjy-portal"
 database_id = "927eba51-0711-4049-a76d-715818ec32da"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "qmjy-portal-media"
-
 [vars]
 DEEPSEEK_MODEL = "deepseek-chat"
 
