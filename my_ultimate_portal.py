@@ -164,8 +164,8 @@ class AI(BaseHTTPRequestHandler):
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/ai/start':
-            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
-            self.wfile.write(json.dumps({"status": "cloud_ready"}).encode())
+            if CLOUD_API_KEY: self.send_json({"status": "cloud_ready"})
+            else: self.send_json({"status": "unavailable", "message": "AI 服务尚未配置。"}, 503)
         elif self.path == '/api/join':
             try:
                 data = json.loads(raw)
@@ -227,6 +227,7 @@ class AI(BaseHTTPRequestHandler):
                         return self.send_json({"error": "请先处理对方的请求"})
                     if action in ["agree", "reject"]:
                         if GOMOKU["pending_action"] is None: return self.send_json({"error": "没有待处理请求"})
+                        if GOMOKU["requester"] == my_role: return self.send_json({"error": "不能处理自己发起的请求"})
                         if action == "agree":
                             if GOMOKU["pending_action"] == "undo":
                                 if GOMOKU["last_move"]:
