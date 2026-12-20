@@ -67,3 +67,12 @@ test("AI owner mode is disabled when no server-side password secret is configure
   }), env);
   assert.equal(response.status, 503);
 });
+
+test("administrator login fails closed when ADMIN_PASSWORD is not configured", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "test-password" })
+  }), env);
+  assert.equal(response.status, 503);
+});
