@@ -52,3 +52,9 @@ test("multiplayer actions reject missing session tokens before touching D1", asy
   }), env);
   assert.equal(response.status, 401);
 });
+
+test("AI readiness does not claim success when the server secret is absent", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/ai/start", { method: "POST" }), env);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).status, "unavailable");
+});
