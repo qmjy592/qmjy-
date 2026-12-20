@@ -67,6 +67,15 @@ printf '%s' "$ADMIN_EMAIL" | wrangler secret put ADMIN_EMAIL
 printf '%s' "$ACCESS_TEAM_DOMAIN" | wrangler secret put ACCESS_TEAM_DOMAIN
 printf '%s' "$ACCESS_AUD" | wrangler secret put ACCESS_AUD
 
+read -r -s -p "设置新的主人模式密码（至少 16 个字符，不会回显）: " OWNER_MODE_PASSWORD
+echo
+if [[ ${#OWNER_MODE_PASSWORD} -lt 16 ]]; then
+  echo "主人模式密码至少需要 16 个字符。"
+  exit 1
+fi
+printf '%s' "$OWNER_MODE_PASSWORD" | wrangler secret put OWNER_MODE_PASSWORD
+unset OWNER_MODE_PASSWORD
+
 read -r -s -p "输入新的 DeepSeek API Key（不会回显）: " DEEPSEEK_API_KEY
 echo
 if [[ -z "$DEEPSEEK_API_KEY" ]]; then
