@@ -70,3 +70,22 @@ test("Worker refuses player actions without a server-issued token",async()=>{
   const response=await worker.fetch(request("/api/action",{role:"p1",action:"reset"}),env);
   assert.equal(response.status,401);
 });
+
+test("concurrent joins do not overwrite a player slot", async () => {
+  const concurrentEnv = { DB: new FakeD1() };
+  const [a,b] = await Promise.all([
+    worker.fetch(request("/api/join",{}),concurrentEnv),
+    worker.fetch(new Request("https://portal.example/api/join", {
+      method:"POST",
+      headers:{"content-type":"application/json","CF-Connecting-IP":"192.0.2.11"},
+      body:JSON.stringify({})
+    }),concurrentEnv)
+  ]);
+  assert.equal(a.status,200);
+  assert.equal(b.status,200);
+  const roles = [(await a.json()).role,(await b.json()).role].sort();
+  assert.deepEqual(roles,["p1","p2"]);
+  const state=JSON.parse(concurrentEnv.DB.game.state);
+  assert.equal(state.players.p1,true);
+  assert.equal(state.players.p2,true);
+});
