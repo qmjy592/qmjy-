@@ -58,6 +58,19 @@ async function profileGet(env) {
   const row = await env.DB.prepare("SELECT data FROM profile WHERE id=1").first();
   return row ? JSON.parse(row.data) : DEFAULT_PROFILE;
 }
+async function checkRateLimit(env, request, scope, limit, windowSeconds) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const input = new TextEncoder().encode(scope + ":" + ip);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  const key = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = Math.floor(now / windowSeconds) * windowSeconds;
+  await env.DB.prepare("INSERT INTO rate_limits(bucket,window_start,count) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=CASE WHEN rate_limits.window_start<>excluded.window_start THEN 1 ELSE rate_limits.count+1 END, window_start=excluded.window_start")
+    .bind(key, windowStart).run();
+  const row = await env.DB.prepare("SELECT count FROM rate_limits WHERE bucket=?").bind(key).first();
+  return Number(row?.count || 0) <= limit;
+}
+
 async function tokenHash(token) {
   const bytes = new TextEncoder().encode(token);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -111,6 +124,7 @@ async function handle(request, env) {
   }
   if (method === "POST" && path === "/forum/post") {
     try {
+      if (!(await checkRateLimit(env, request, "forum-post", 5, 600))) return bad("发布过于频繁，请 10 分钟后再试。", 429);
       const data = await readJson(request, 8_000);
       const content = String(data.content || "").trim();
       if (!content || content.length > 2000) return bad("帖子内容须为 1–2000 字");
@@ -190,6 +204,7 @@ async function handle(request, env) {
   if (method === "POST" && path === "/chat") {
     if (!env.DEEPSEEK_API_KEY) return json({ reply: "AI 服务尚未配置，请稍后再试。" }, 503);
     try {
+      if (!(await checkRateLimit(env, request, "ai-chat", 12, 600))) return json({ reply: "请求过于频繁，请 10 分钟后再试。" }, 429);
       const data = await readJson(request, 16_000), message = String(data.message || "").trim();
       if (!message || message.length > 6000) return bad("消息长度须为 1–6000 字");
       const payload = { model: env.DEEPSEEK_MODEL || "deepseek-chat", messages: [{ role: "system", content: "你是一个客观、友好、简洁的中文 AI 助手。不要声称拥有未提供的个人记忆。" }, { role: "user", content: message }], temperature: 0.7, max_tokens: 512 };
