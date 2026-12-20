@@ -223,6 +223,7 @@ async function handle(request, env) {
     try {
       if (!(await checkRateLimit(env, request, "gomoku-join", 10, 600))) return bad("加入游戏过于频繁，请稍后重试。", 429);
       const data = await readJson(request, 4_000);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
       const supplied = typeof data.session_token === "string" ? data.session_token : "";
       const token = supplied || newToken(), hash = await tokenHash(token);
       const response = await updateGame(env, state => {
@@ -248,6 +249,7 @@ async function handle(request, env) {
   if (path === "/api/action" && method === "POST") {
     try {
       const data = await readJson(request, 4_000);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
       const token = typeof data.session_token === "string" ? data.session_token : "";
       if (!token || token.length > 128) return bad("玩家会话无效，请重新加入游戏。", 401);
       if (!(await checkRateLimit(env, request, "gomoku-action", 60, 60))) return bad("操作过于频繁，请稍后重试。", 429);
