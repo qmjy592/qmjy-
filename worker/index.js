@@ -145,7 +145,10 @@ async function handle(request, env) {
   if (method === "POST" && path === "/upload_avatar") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
     try {
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength > 7_000_000) return bad("头像不能超过 5 MB");
       const raw = await request.text();
+      if (raw.length > 7_000_000) return bad("头像不能超过 5 MB");
       const match = raw.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return bad("仅支持 PNG、JPEG、WebP 图片");
       const binary = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
@@ -200,7 +203,9 @@ async function handle(request, env) {
       return json({ status: "ok" });
     } catch (e) { return bad(e.message); }
   }
-  if (method === "POST" && path === "/ai/start") return json({ status: "cloud_ready" });
+  if (method === "POST" && path === "/ai/start") return env.DEEPSEEK_API_KEY
+    ? json({ status: "cloud_ready" })
+    : json({ status: "unavailable", message: "AI 服务尚未配置。" }, 503);
   if (method === "POST" && path === "/chat") {
     if (!env.DEEPSEEK_API_KEY) return json({ reply: "AI 服务尚未配置，请稍后再试。" }, 503);
     try {
