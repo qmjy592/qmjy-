@@ -30,7 +30,8 @@ test("AI takes an immediate winning move", () => {
   const board = createBoard();
   for (let x = 4; x < 8; x++) board[7][x] = 2;
   const move = chooseAiMove(board, 3);
-  assert.equal(move.y, 7);\n  assert.ok(move.x === 3 || move.x === 8);
+  assert.equal(move.y, 7);
+  assert.ok(move.x === 3 || move.x === 8);
   const result = placeMove(board, move.x, move.y, 2);
   assert.equal(result.winner, 2);
 });
@@ -39,7 +40,7 @@ test("AI blocks an immediate opponent win", () => {
   const board = createBoard();
   for (let x = 4; x < 8; x++) board[7][x] = 1;
   const move = chooseAiMove(board, 3);
-  assert.equal(move.x, 8);
+  assert.ok(move.x === 3 || move.x === 8);
   assert.equal(move.y, 7);
   const result = placeMove(board, move.x, move.y, 2);
   assert.equal(result.winner, 0);
