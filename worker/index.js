@@ -13,7 +13,7 @@ function decodeBase64Url(value) {
   return Uint8Array.from(atob(padded), ch => ch.charCodeAt(0));
 }
 async function isAdmin(request, env) {
-  const domain = String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const domain = String(env.ACCESS_TEAM_DOMAIN || "").replace("https://", "").replace("http://", "").replace(/\\/$/, "");
   const audience = String(env.ACCESS_AUD || "");
   const expectedEmail = String(env.ADMIN_EMAIL || "").toLowerCase();
   const token = request.headers.get("Cf-Access-Jwt-Assertion") || "";
@@ -27,7 +27,7 @@ async function isAdmin(request, env) {
     if (header.alg !== "RS256" || !header.kid || claims.iss !== "https://" + domain) return false;
     if (!Array.isArray(claims.aud) || !claims.aud.includes(audience)) return false;
     if (!claims.email || String(claims.email).toLowerCase() !== expectedEmail) return false;
-    if (claims.exp <= now || (claims.nbf && claims.nbf > now + 30)) return false;
+    if (!Number.isFinite(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now + 30)) return false;
     if (accessJwksExpiresAt < Date.now() || !accessJwksCache) {
       const response = await fetch("https://" + domain + "/cdn-cgi/access/certs", { signal: AbortSignal.timeout(5000) });
       if (!response.ok) return false;
