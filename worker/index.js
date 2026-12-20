@@ -242,10 +242,10 @@ async function handle(request, env) {
   }
   if (path === "/api/action" && method === "POST") {
     try {
-      if (!(await checkRateLimit(env, request, "gomoku-action", 60, 60))) return bad("操作过于频繁，请稍后重试。", 429);
       const data = await readJson(request, 4_000);
       const token = typeof data.session_token === "string" ? data.session_token : "";
       if (!token || token.length > 128) return bad("玩家会话无效，请重新加入游戏。", 401);
+      if (!(await checkRateLimit(env, request, "gomoku-action", 60, 60))) return bad("操作过于频繁，请稍后重试。", 429);
       const hash = await tokenHash(token);
       return updateGame(env, state => {
         const role = state.auth?.p1 === hash ? "p1" : state.auth?.p2 === hash ? "p2" : null;
