@@ -269,6 +269,7 @@ class AI(BaseHTTPRequestHandler):
                         if GOMOKU["move_count"] == 225:
                             GOMOKU["status"] = "over"; GOMOKU["winner"] = "和棋"; GOMOKU["last_action_msg"] = "棋盘已满，和棋"; return self.send_json({"status": "ok"})
                         GOMOKU["current_player"] = 2 if my_role == "black" else 1; GOMOKU["turn_start_time"] = time.time(); return self.send_json({"status": "ok"})
+                    return self.send_json({"error": "不支持的操作"}, 400)
             except Exception as e:
                 import traceback
                 traceback.print_exc()
