@@ -39,6 +39,7 @@ Access Policy 只允许管理员邮箱。Worker 还会自行验证 `Cf-Access-Jw
 
 - `DEEPSEEK_API_KEY`：新的 DeepSeek API Key
 - `OWNER_MODE_PASSWORD`：新设置的主人模式密码（至少 16 个字符）
+- `ADMIN_PASSWORD`：新设置的管理员密码（至少 16 个字符）
 
 旧 DeepSeek Key 曾出现在 Git 历史中，必须在 DeepSeek 控制台撤销并换新。旧版前端曾将主人模式口令写入公开 JavaScript，因此旧口令也必须废弃；新口令不得复用，必须只设置为 Worker Secret。不要把新 Key 发到聊天、写进 HTML/JavaScript、wrangler.toml 或 GitHub 普通变量。
 
@@ -48,7 +49,7 @@ Access Policy 只允许管理员邮箱。Worker 还会自行验证 `Cf-Access-Jw
 - 个人资料读取和 Access 管理员写入使用 D1。
 - 论坛内容使用 D1；公开发帖按来源 IP 哈希限流，每 10 分钟最多 5 次。五子棋加入接口每 10 分钟最多 10 次，落子/游戏操作接口每分钟最多 60 次。
 - 头像与音乐使用 R2；上传要求管理员 Access JWT。
-- AI 对话由 Worker 服务端代理 DeepSeek；每个来源 IP 每 10 分钟最多 12 次。主人模式口令只存为 Worker Secret，登录后签发 12 小时有效的随机令牌，D1 只保存令牌哈希；前端不再保存或暴露口令。
+- AI 对话由 Worker 服务端代理 DeepSeek；每个来源 IP 每 10 分钟最多 12 次。主人模式口令和管理员密码只存为 Worker Secret，登录后分别签发 12 小时有效的随机令牌，D1 只保存令牌哈希；前端不再保存或暴露口令。
 - 五子棋离线双人、人机四档难度在浏览器本地运行。
 - 五子棋联机由 D1 保存状态，服务端签发随机会话令牌，仅保存令牌 SHA-256 哈希；服务端忽略客户端提交的角色字段。状态更新使用 D1 版本号 CAS，覆盖双方准备、轮流落子、五连胜、超时、悔棋/和棋请求及确认。
 - 扫雷仍在浏览器本地运行。
