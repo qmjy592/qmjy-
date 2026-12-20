@@ -21,6 +21,15 @@ test("Gomoku exposes online, offline two-player, and AI modes", () => {
   assert.match(html, /function chooseGomokuAiMove\(board,level\)/);
 });
 
+test("Gomoku waits for an explicit mode choice and does not auto-join as a spectator", () => {
+  assert.match(html, /let gomokuMode = ['"]none['"]/);
+  assert.match(html, /gomoku-mode-placeholder/);
+  assert.match(html, /请选择上方的五子棋模式开始游戏/);
+  assert.doesNotMatch(html, /class=["']active["'] id=["']gomoku-mode-online["']/);
+  assert.match(html, /if \(gomokuMode === 'online'\) \{ if \(!gomokuJoined\) joinGomoku\(\)/);
+  assert.match(html, /function setGomokuMode\(mode\)/);
+});
+
 test("AI difficulty selector contains four levels", () => {
   for (const value of ["1", "2", "3", "4"]) {
     assert.match(html, new RegExp(`<option value=["']${value}["']`));
