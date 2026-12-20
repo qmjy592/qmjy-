@@ -116,30 +116,41 @@ class AI(BaseHTTPRequestHandler):
                             if f.lower().endswith(('.mp3', '.wav', '.ogg', '.m4a')): musics.append({"name": f, "file": f"{cat}/{f}", "category": cat})
             self.send_json(musics)
         elif self.path.startswith('/music/file/'):
-            filename = urllib.parse.unquote(self.path.replace('/music/file/', ''))
-            filepath = os.path.join(MUSIC_DIR, filename)
-            if os.path.exists(filepath):
-                file_size = os.path.getsize(filepath)
-                content_type = 'audio/mpeg'
-                if filename.lower().endswith('.wav'): content_type = 'audio/wav'
-                elif filename.lower().endswith('.ogg'): content_type = 'audio/ogg'
-                elif filename.lower().endswith('.m4a'): content_type = 'audio/mp4'
-                range_header = self.headers.get('Range', None)
-                if range_header:
-                    m = re.search(r'bytes=(\d+)-(\d*)', range_header)
-                    start = int(m.group(1)); end = int(m.group(2)) if m.group(2) else file_size - 1
-                    self.send_response(206); self.send_header('Content-Type', content_type); self.send_header('Accept-Ranges', 'bytes'); self.send_header('Content-Range', f'bytes {start}-{end}/{file_size}'); self.send_header('Content-Length', str(end - start + 1)); self.end_headers()
-                    try:
-                        with open(filepath, 'rb') as f:
-                            f.seek(start); chunk = f.read(1024 * 64)
-                            while chunk: self.wfile.write(chunk); chunk = f.read(1024 * 64)
-                    except: pass
-                else:
-                    self.send_response(200); self.send_header('Content-Type', content_type); self.send_header('Content-Length', str(file_size)); self.send_header('Accept-Ranges', 'bytes'); self.end_headers()
-                    try:
-                        with open(filepath, 'rb') as f: self.wfile.write(f.read())
-                    except: pass
-            else: self.send_response(404); self.end_headers()
+            filename = urllib.parse.unquote(self.path[len('/music/file/'):])
+            music_root = os.path.realpath(MUSIC_DIR)
+            filepath = os.path.realpath(os.path.join(music_root, filename))
+            if os.path.commonpath((music_root, filepath)) != music_root or not os.path.isfile(filepath):
+                self.send_response(404); self.end_headers(); return
+            ext = os.path.splitext(filename)[1].lower()
+            content_type = {'.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4'}.get(ext)
+            if not content_type:
+                self.send_response(404); self.end_headers(); return
+            file_size = os.path.getsize(filepath)
+            range_header = self.headers.get('Range')
+            if range_header:
+                match = re.fullmatch(r'bytes=(\d+)-(\d*)', range_header.strip())
+                if not match:
+                    self.send_response(416); self.send_header('Content-Range', f'bytes */{file_size}'); self.end_headers(); return
+                start = int(match.group(1)); end = int(match.group(2)) if match.group(2) else file_size - 1
+                if start >= file_size or end < start:
+                    self.send_response(416); self.send_header('Content-Range', f'bytes */{file_size}'); self.end_headers(); return
+                end = min(end, file_size - 1)
+                length = end - start + 1
+                self.send_response(206); self.send_header('Content-Type', content_type); self.send_header('Accept-Ranges', 'bytes')
+                self.send_header('Content-Range', f'bytes {start}-{end}/{file_size}'); self.send_header('Content-Length', str(length)); self.end_headers()
+                try:
+                    with open(filepath, 'rb') as stream:
+                        stream.seek(start); remaining = length
+                        while remaining:
+                            chunk = stream.read(min(65536, remaining))
+                            if not chunk: break
+                            self.wfile.write(chunk); remaining -= len(chunk)
+                except (BrokenPipeError, ConnectionResetError): pass
+            else:
+                self.send_response(200); self.send_header('Content-Type', content_type); self.send_header('Content-Length', str(file_size)); self.send_header('Accept-Ranges', 'bytes'); self.end_headers()
+                try:
+                    with open(filepath, 'rb') as stream: self.wfile.write(stream.read())
+                except (BrokenPipeError, ConnectionResetError): pass
         elif self.path == '/api/state':
             with gomoku_lock:
                 if GOMOKU["status"] == "playing" and GOMOKU["pending_action"] is None:
@@ -181,6 +192,7 @@ class AI(BaseHTTPRequestHandler):
             except Exception: self.send_json({"error": "管理员登录请求无效"}, 400)
         elif self.path == '/upload_avatar':
             if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
+            if len(raw) > 7_000_000: return self.send_json({"error": "头像不能超过 5 MB"}, 400)
             try:
                 with open(AVATAR_FILE, 'wb') as f: f.write(base64.b64decode(raw.decode('utf-8').split(',')[1]))
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
@@ -201,9 +213,14 @@ class AI(BaseHTTPRequestHandler):
         elif self.path == '/music/upload':
             if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
             try:
-                data = json.loads(raw); cat = data.get('category', '未分类').strip(); cat_dir = os.path.join(MUSIC_DIR, cat)
+                if len(raw) > 15_000_000: return self.send_json({"error": "音乐文件过大"}, 400)
+                data = json.loads(raw)
+                cat = "".join(ch for ch in str(data.get('category', '未分类')) if ch.isalnum() or ch in "._-()[] ").strip(" .") or "未分类"
+                cat_dir = os.path.realpath(os.path.join(MUSIC_DIR, cat))
+                music_root = os.path.realpath(MUSIC_DIR)
+                if os.path.commonpath((music_root, cat_dir)) != music_root: return self.send_json({"error": "分类名称无效"}, 400)
                 if not os.path.exists(cat_dir): os.makedirs(cat_dir)
-                safe_name = "".join([c for c in data['name'] if c.isalnum() or c in "._-()[] "])
+                safe_name = "".join([c for c in str(data['name']) if c.isalnum() or c in "._-()[] "])
                 if not safe_name.lower().endswith(('.mp3', '.wav', '.ogg', '.m4a')): safe_name += ".mp3"
                 with open(os.path.join(cat_dir, safe_name), 'wb') as f: f.write(base64.b64decode(data['data'].split(',')[1]))
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
