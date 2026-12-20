@@ -1272,15 +1272,16 @@ body.dark #toast {
 
 
 <style id="DESKTOP_HOME_SOCIAL_EXPERIENCE_HRT_LAYOUT_20261220">
-/* Desktop home: social + experience above one centered HRT card. Mobile stays untouched. */
+/* Desktop home: media accounts and experience share the middle row; one centered HRT card below. */
 @media (min-width: 769px) {
   #home.active {
+    display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     grid-template-rows:
       minmax(118px, 0.82fr)
       minmax(76px, 0.48fr)
-      minmax(0, 1.35fr)
-      minmax(0, 1.05fr) !important;
+      minmax(0, 1.3fr)
+      minmax(150px, 1.05fr) !important;
     grid-template-areas:
       "profile profile"
       "stats stats"
@@ -1290,38 +1291,48 @@ body.dark #toast {
     column-gap: var(--desk-gap, 14px) !important;
   }
 
-  #home-social-container {
+  #home > #home-social-container {
     grid-area: social !important;
+    display: flex !important;
+    flex-direction: column !important;
     width: 100% !important;
     max-width: none !important;
     height: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
-    order: initial !important;
+    padding: clamp(12px, 1.1vw, 18px) !important;
   }
 
   #home > .section-card:has(#title-exp) {
     grid-area: experience !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
   }
 
   #home > .section-card:has(#title-hrt) {
     grid-area: hrt !important;
     width: min(82%, 1180px) !important;
     max-width: 1180px !important;
+    height: 100% !important;
     justify-self: center !important;
     align-self: stretch !important;
+    margin: 0 !important;
   }
 
   #home-social-container .social-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-auto-rows: minmax(0, 1fr) !important;
     gap: clamp(8px, 0.8vw, 12px) !important;
+    overflow-y: auto !important;
   }
 
-  #home-social-container .social-item {
-    min-width: 0 !important;
-  }
+  #home-social-container .social-item { min-width: 0 !important; }
 
   #home > .section-card:has(#title-hrt) #p-hrt {
     flex: 1 1 auto !important;
@@ -1329,11 +1340,6 @@ body.dark #toast {
     max-height: none !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-  }
-
-  #home > .section-card:has(#title-hrt) #hrt-more-btn {
-    flex: 0 0 auto !important;
-    margin-top: 4px !important;
   }
 }
 </style>
@@ -1496,7 +1502,9 @@ async function loadProfile() { try { const p = await (await fetch('/profile/get'
             <a href="mailto:${p.google || ''}" class="social-item"><div class="icon">&#128231;</div><div class="info"><span>Google</span><span>${p.google || '未添加'}</span></div></a>
             <div class="social-item"><div class="icon">&#128231;</div><div class="info"><span>QQ 邮箱与 QQ 号</span><span>2114006874 / 2114006874@qq.com</span></div></div>
             <div class="social-item"><div class="icon">&#128241;</div><div class="info"><span>QQ 小号</span><span>2271705989 / 2271705989@qq.com</span></div></div>
-        `; } catch(e) {} }
+        `;
+        if (typeof cloneMediaToHome === 'function') cloneMediaToHome();
+    } catch(e) {} }
 async function saveProfile() { try { const p = await (await fetch('/profile/get')).json(); p.nickname = document.getElementById('edit-nickname').value; p.cn_name = document.getElementById('edit-cn').value; p.jp_name = document.getElementById('edit-jp').value; p.birth = document.getElementById('edit-birth').value; p.mbti = document.getElementById('edit-mbti').value; p.location = document.getElementById('edit-location').value; p.motto = document.getElementById('edit-motto').value; p.exp = document.getElementById('edit-exp').value; p.hrt = document.getElementById('edit-hrt').value; const response = await fetch('/profile/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': sessionStorage.getItem('admin_token') || '' }, body: JSON.stringify(p) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '资料保存失败'); showToast('资料保存成功！'); setTimeout(() => location.reload(), 1000); } catch(error) { showToast(error.message || '资料保存失败'); } }
 async function saveAccounts() { try { const p = await (await fetch('/profile/get')).json(); p.bilibili = document.getElementById('edit-bilibili').value; p.twitter = document.getElementById('edit-twitter').value; p.google = document.getElementById('edit-google').value; p.other = document.getElementById('edit-other').value; const response = await fetch('/profile/update', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': sessionStorage.getItem('admin_token') || '' }, body: JSON.stringify(p) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '账号保存失败'); showToast('账号保存成功！'); setTimeout(() => location.reload(), 1000); } catch(error) { showToast(error.message || '账号保存失败'); } }
 async function loadMusicList() { try { const m = await (await fetch('/music/list?t=' + Date.now())).json(); currentPlaylist = m; if (!m.length) { document.getElementById('music-list').innerHTML = '<p style="color:var(--muted); text-align:center; padding:20px;">暂无音乐</p>'; } else { document.getElementById('music-list').innerHTML = m.map((s, i) => `<div class="song-item"><strong>🎵 ${s.name}</strong><button onclick="playMusicByIndex(${i})">播放</button></div>`).join(''); } } catch(e) {} }
@@ -1694,18 +1702,24 @@ function cloneMediaToHome() {
     const home = document.getElementById('home');
     const socialGrid = document.getElementById('social-links');
     if (!home || !socialGrid) return;
-    if (document.getElementById('home-social-container')) return;
-    const newCard = document.createElement('div');
-    newCard.id = 'home-social-container';
-    newCard.className = 'section-card';
-    newCard.innerHTML = '<h3>&#128279; 我的媒体账号</h3><div class="social-grid" id="home-social-grid"></div>';
-    const clonedGrid = socialGrid.cloneNode(true);
-    clonedGrid.id = 'home-social-grid-cloned';
-    newCard.querySelector('#home-social-grid').replaceWith(clonedGrid);
-    const targetCard = Array.from(home.querySelectorAll('.section-card')).find(c => c.querySelector('#title-hrt') || c.querySelector('#title-exp'));
-    if (targetCard) {
-        targetCard.parentNode.insertBefore(newCard, targetCard.nextSibling);
-    } else {
+    let newCard = document.getElementById('home-social-container');
+    if (!newCard) {
+        newCard = document.createElement('div');
+        newCard.id = 'home-social-container';
+        newCard.className = 'section-card';
+        newCard.innerHTML = '<h3>&#128279; 我的媒体账号</h3><div class="social-grid" id="home-social-grid-cloned"></div>';
+    }
+    const clonedGrid = newCard.querySelector('#home-social-grid-cloned');
+    if (clonedGrid && clonedGrid.innerHTML !== socialGrid.innerHTML) {
+        clonedGrid.innerHTML = socialGrid.innerHTML;
+    }
+    const experienceCard = Array.from(home.querySelectorAll(':scope > .section-card'))
+        .find(card => card.querySelector('#title-exp'));
+    if (experienceCard && newCard.parentNode !== home) {
+        experienceCard.insertAdjacentElement('afterend', newCard);
+    } else if (experienceCard && newCard.previousElementSibling !== experienceCard) {
+        experienceCard.insertAdjacentElement('afterend', newCard);
+    } else if (!experienceCard && !newCard.parentNode) {
         home.appendChild(newCard);
     }
 }
