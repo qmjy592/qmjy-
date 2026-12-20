@@ -54,6 +54,12 @@ test("server detects five in a row and ends the match",()=>{
   assert.equal(s.winner,"黑棋");
 });
 
+test("undo cannot be requested before the first move",()=>{
+  const s=readyGame(), black=slotFor(s,"black");
+  assert.equal(applyGomokuAction(s,black,{action:"undo"},2000).status,400);
+  assert.equal(s.pending_action,null);
+});
+
 test("undo requires opponent approval and can only roll back one move",()=>{
   const s=readyGame(), black=slotFor(s,"black"), white=slotFor(s,"white");
   applyGomokuAction(s,black,{action:"place",x:7,y:7},2000);
