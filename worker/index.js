@@ -387,10 +387,16 @@ async function handle(request, env) {
           state.status = "waiting"; state.roles = { p1: null, p2: null };
           state.match_ready = { p1: false, p2: false }; state.play_ready = { p1: false, p2: false };
           state.pending_action = null; state.requester = null;
-          // Reset an interrupted match so a replacement player never inherits stale turns.
+          // Reset an interrupted match, then promote the oldest still-connected waiter.
+          const waitingQueue = state.queue || [];
           Object.assign(state, createInitialGomokuState());
           state.auth = { p1: null, p2: null }; state.players = { p1: false, p2: false };
-          state.last_seen = { p1: 0, p2: 0 }; state.queue = [];
+          state.last_seen = { p1: 0, p2: 0 }; state.queue = waitingQueue;
+          const next = state.queue.shift();
+          if (next) {
+            state.auth.p1 = next.hash; state.players.p1 = true; state.last_seen.p1 = next.last_seen;
+            state.last_action_msg = "等待队列中的玩家已入场，等待第二位玩家加入...";
+          }
           return { changed: true, response: json({ status: "left" }) };
         }
         return { changed: true, response: json({ status: "left" }) };
