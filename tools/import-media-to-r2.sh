@@ -10,7 +10,7 @@ wrangler whoami >/dev/null
 
 echo "== 检查 R2 bucket =="
 R2_LIST="$(wrangler r2 bucket list)"
-printf '%s\n' "$R2_LIST" | grep -Fq "$BUCKET" || {
+[[ "$R2_LIST" == *"$BUCKET"* ]] || {
   echo "未找到 R2 bucket $BUCKET，请先运行 tools/cloudflare-setup.sh"
   exit 1
 }
@@ -18,7 +18,7 @@ printf '%s\n' "$R2_LIST" | grep -Fq "$BUCKET" || {
 upload_file() {
   local file="$1" key="$2" mime="$3"
   echo "上传：$key"
-  wrangler r2 object put "$BUCKET/$key" --file "$file" --content-type "$mime"
+  wrangler r2 object put "$BUCKET/$key" --file "$file" --content-type "$mime" --remote
 }
 
 if [[ -f avatar.png ]]; then
