@@ -1,6 +1,18 @@
 name: Deploy Cloudflare Worker
+
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -27,7 +39,7 @@ jobs:
           test -d migrations
           grep -Eq 'database_id = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"' wrangler.toml
       - name: Run Worker regression tests
-        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js
+        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js tests/gomoku-ui.test.js
       - name: Install Wrangler
         run: npm install --global wrangler@4
       - name: Apply remote D1 migrations
