@@ -1,0 +1,49 @@
+name: Cloudflare Worker validation
+on:
+  push:
+    branches: [cloudflare-free-migration/phase-1]
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "migrations/**"
+      - "public/**"
+      - "tests/**"
+      - "my_ultimate_portal.py"
+      - "wrangler.toml"
+      - "tools/**"
+      - ".github/workflows/cloudflare.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker and browser module syntax
+        run: |
+          node --check worker/index.js
+          node --check worker/gomoku.js
+          bash -n tools/cloudflare-setup.sh
+          python -m py_compile tools/import-public-data.py
+          python -c "import tomllib; tomllib.load(open('wrangler.toml', 'rb'))"
+          python -m py_compile my_ultimate_portal.py
+          node --check public/gomoku-engine.js
+          node --check public/gomoku-local.js
+      - name: Run Worker smoke tests
+        run: node --test tests/*.test.js
+      - name: Check required migration files
+        run: |
+          test -s wrangler.toml
+          test -s migrations/0001_initial.sql
+          test -s migrations/0002_gomoku_version.sql
+          test -s migrations/0003_rate_limits.sql
+          test -s migrations/0004_ai_owner_sessions.sql
+          test -s migrations/0005_admin_sessions.sql
+          test -s .github/workflows/deploy-cloudflare.yml
+          test -s tools/cloudflare-setup.sh
+          test -s tools/import-public-data.py
+          test -s public/index.html
+          grep -q 'DEEPSEEK_API_KEY' worker/index.js
+          ! grep -Eq 'sk-[A-Za-z0-9]{20,}' my_ultimate_portal.py
