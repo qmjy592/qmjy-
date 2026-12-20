@@ -9,10 +9,14 @@ MUSIC_DIR = os.path.join(BASE_DIR, "music")
 CLOUD_API_URL = "https://api.deepseek.com/chat/completions"
 CLOUD_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
 OWNER_MODE_PASSWORD = os.environ.get("OWNER_MODE_PASSWORD", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 CLOUD_MODEL_NAME = "deepseek-chat"
 CHAT_SEMAPHORE = threading.Semaphore(1)
 AI_OWNER_SESSIONS = {}
 AI_OWNER_LOCK = threading.Lock()
+ADMIN_SESSIONS = {}
+ADMIN_LOGIN_ATTEMPTS = {}
+ADMIN_LOCK = threading.Lock()
 GOMOKU = {
     "board": [[0]*15 for _ in range(15)],
     "current_player": 0, "status": "waiting", "winner": None,
@@ -44,6 +48,25 @@ if not os.path.exists(PROFILE_FILE):
     with open(PROFILE_FILE, 'w', encoding='utf-8') as f:
         json.dump({"nickname": "芊茗静语", "cn_name": "卢清茗", "jp_name": "せんめいせいご", "gender": "女", "birth": "2009-10-30", "mbti": "INFP", "location": "广西南宁市兴宁区", "motto": "我们活着，就是对恶意最大的反抗！", "exp": "暂无记录...", "hrt": "暂无记录...", "bilibili": "点击修改添加", "twitter": "点击修改添加", "google": "点击修改添加", "other": "点击修改添加"}, f, ensure_ascii=False)
 class AI(BaseHTTPRequestHandler):
+    def is_admin_request(self):
+        token = self.headers.get("X-Admin-Token", "")
+        if not token: return False
+        now = time.time()
+        with ADMIN_LOCK:
+            expires_at = ADMIN_SESSIONS.get(token, 0)
+            if expires_at <= now:
+                ADMIN_SESSIONS.pop(token, None)
+                return False
+            return True
+    def allow_admin_login(self):
+        ip = self.client_address[0]
+        now = time.time()
+        with ADMIN_LOCK:
+            window_start, count = ADMIN_LOGIN_ATTEMPTS.get(ip, (now, 0))
+            if now - window_start >= 600: window_start, count = now, 0
+            if count >= 5: return False
+            ADMIN_LOGIN_ATTEMPTS[ip] = (window_start, count + 1)
+            return True
     def send_json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status); self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -51,7 +74,10 @@ class AI(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         self.path = self.path.split("?")[0]
-        if self.path == '/avatar':
+        if self.path == '/admin/check':
+            if self.is_admin_request(): self.send_json({"status": "ok"})
+            else: self.send_json({"error": "管理员会话无效"}, 401)
+        elif self.path == '/avatar':
             if os.path.exists(AVATAR_FILE):
                 self.send_response(200); self.send_header('Content-Type', 'image/png'); self.end_headers()
                 self.wfile.write(open(AVATAR_FILE, 'rb').read())
@@ -140,12 +166,27 @@ class AI(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError): pass
     def do_POST(self):
         l = int(self.headers['Content-Length']); raw = self.rfile.read(l)
-        if self.path == '/upload_avatar':
+        if self.path == '/admin/login':
+            if not ADMIN_PASSWORD or len(ADMIN_PASSWORD) < 16: return self.send_json({"error": "管理员密码尚未配置。"}, 503)
+            if not self.allow_admin_login(): return self.send_json({"error": "登录尝试过于频繁，请 10 分钟后再试。"}, 429)
+            try:
+                data = json.loads(raw)
+                password = data.get("password", "") if isinstance(data, dict) else ""
+                if not isinstance(password, str) or not secrets.compare_digest(password, ADMIN_PASSWORD):
+                    return self.send_json({"error": "管理员密码错误。"}, 401)
+                token = secrets.token_urlsafe(32)
+                expires_at = int(time.time()) + 43200
+                with ADMIN_LOCK: ADMIN_SESSIONS[token] = expires_at
+                self.send_json({"status": "ok", "admin_token": token, "expires_at": expires_at})
+            except Exception: self.send_json({"error": "管理员登录请求无效"}, 400)
+        elif self.path == '/upload_avatar':
+            if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
             try:
                 with open(AVATAR_FILE, 'wb') as f: f.write(base64.b64decode(raw.decode('utf-8').split(',')[1]))
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/profile/update':
+            if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
             try:
                 json.dump(json.loads(raw), open(PROFILE_FILE, 'w', encoding='utf-8'), ensure_ascii=False)
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
@@ -158,6 +199,7 @@ class AI(BaseHTTPRequestHandler):
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/music/upload':
+            if not self.is_admin_request(): return self.send_json({"error": "需要管理员登录"}, 403)
             try:
                 data = json.loads(raw); cat = data.get('category', '未分类').strip(); cat_dir = os.path.join(MUSIC_DIR, cat)
                 if not os.path.exists(cat_dir): os.makedirs(cat_dir)
