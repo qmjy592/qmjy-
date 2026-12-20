@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "my_ultimate_portal.py"
       - "wrangler.toml"
+      - "tools/**"
       - ".github/workflows/cloudflare.yml"
 jobs:
   validate:
