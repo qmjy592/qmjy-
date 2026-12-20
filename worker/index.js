@@ -139,8 +139,8 @@ async function handle(request, env) {
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
 
   if (method === "GET" && path === "/health") {
-    try { await env.DB.prepare("SELECT 1 AS ok").first(); await env.MEDIA.list({ limit: 1 }); return json({ status: "ok", service: "qmjy-portal-worker", database: "ok", media: "ok" }); }
-    catch { return json({ status: "degraded", service: "qmjy-portal-worker", database: "unavailable_or_unconfigured", media: "unavailable_or_unconfigured" }, 503); }
+    try { await env.DB.prepare("SELECT 1 AS ok").first(); return json({ status: "ok", service: "qmjy-portal-worker", database: "ok", media: "static_assets" }); }
+    catch { return json({ status: "degraded", service: "qmjy-portal-worker", database: "unavailable_or_unconfigured", media: "static_assets" }, 503); }
   }
   if (method === "GET" && path === "/admin/check") {
     const denied = await requireAdmin(request, env);
@@ -188,12 +188,9 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/stats/get") {
     const row = await env.DB.prepare("SELECT COUNT(*) AS posts FROM forum_posts").first();
-    const media = await env.MEDIA.list({ limit: 1000 });
-    return json({ days: 0, songs: (media.objects || []).filter(o => /\.(mp3|wav|ogg|m4a)$/i.test(o.key)).length, posts: row?.posts || 0 });
+    return json({ days: 0, songs: 2, posts: row?.posts || 0 });
   }
   if (method === "GET" && path === "/avatar") {
-    const obj = await env.MEDIA.get("avatar.png");
-    if (obj) return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType || "image/png", "cache-control": "public, max-age=300" } });
     return env.ASSETS.fetch(new Request(new URL("/avatar.svg", request.url)));
   }
   if (method === "POST" && path === "/upload_avatar") {
@@ -208,39 +205,28 @@ async function handle(request, env) {
       const binary = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
       if (binary.byteLength > 5_000_000) return bad("头像不能超过 5 MB");
       const type = match[1] === "jpeg" ? "image/jpeg" : match[1] === "webp" ? "image/webp" : "image/png";
-      await env.MEDIA.put("avatar.png", binary, { httpMetadata: { contentType: type } });
-      return json({ status: "ok" });
+      return json({ error: "当前免费部署使用仓库静态资源，头像上传已关闭；请通过 GitHub 更新 public/avatar.svg。" }, 501);
     } catch (e) { return bad(e.message); }
   }
   if (method === "GET" && path === "/music/list") {
-    const listed = await env.MEDIA.list({ prefix: "music/", limit: 1000 });
-    return json((listed.objects || []).filter(o => /\.(mp3|wav|ogg|m4a)$/i.test(o.key)).map(o => {
-      const parts = o.key.split("/");
-      return { name: parts.at(-1), file: o.key.slice(6), category: parts[1] || "未分类" };
-    }));
+    return json([{ name: "春風とアルメリア(feat.花隈千冬).mp3", file: "春風とアルメリア(feat.花隈千冬).mp3", category: "未分类" }]);
   }
   if (method === "GET" && path.startsWith("/music/file/")) {
     let decoded;
     try { decoded = decodeURIComponent(path.slice("/music/file/".length)); } catch { return bad("文件路径无效"); }
-    const key = "music/" + decoded;
-    if (key.includes("..") || key.includes("\\") || key.startsWith("music//")) return bad("文件路径无效");
-    const rangeHeader = request.headers.get("range");
-    let obj, status = 200, extra = {};
-    if (rangeHeader) {
-      const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
-      if (match) {
-        const offset = Number(match[1]), end = match[2] ? Number(match[2]) : undefined;
-        if (Number.isSafeInteger(offset) && (end === undefined || (Number.isSafeInteger(end) && end >= offset))) {
-          obj = await env.MEDIA.get(key, { range: { offset, ...(end === undefined ? {} : { length: end - offset + 1 }) } });
-          if (obj && obj.range) { status = 206; extra["content-range"] = `bytes ${obj.range.offset}-${obj.range.offset + obj.range.length - 1}/${obj.size}`; extra["content-length"] = String(obj.range.length); }
-        }
-      }
-    }
-    if (!obj) obj = await env.MEDIA.get(key);
-    if (!obj) return new Response(null, { status: 404 });
-    const ext = key.split(".").pop().toLowerCase();
-    const type = ({ mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[ext] || "application/octet-stream";
-    return new Response(obj.body, { status, headers: { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=3600", ...extra } });
+    if (decoded.includes("..") || decoded.includes("\\\\") || decoded.includes("/")) return bad("文件路径无效");
+    const upstreamUrl = "https://raw.githubusercontent.com/qmjy592/qmjy-/cloudflare-free-migration/phase-1/music/" + encodeURIComponent(decoded);
+    const headers = new Headers();
+    const range = request.headers.get("range");
+    if (range) headers.set("range", range);
+    const upstream = await fetch(upstreamUrl, { headers });
+    if (!upstream.ok) return new Response(null, { status: upstream.status });
+    return new Response(upstream.body, { status: upstream.status, headers: {
+      "content-type": "audio/mpeg", "accept-ranges": "bytes",
+      "cache-control": "public, max-age=3600",
+      ...(upstream.headers.get("content-range") ? { "content-range": upstream.headers.get("content-range") } : {}),
+      ...(upstream.headers.get("content-length") ? { "content-length": upstream.headers.get("content-length") } : {})
+    } });
   }
   if (method === "POST" && path === "/music/upload") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
@@ -254,7 +240,7 @@ async function handle(request, env) {
       const bytes = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0));
       if (bytes.byteLength > 10_000_000) return bad("单个音乐文件不能超过 10 MB");
       await env.MEDIA.put("music/" + category + "/" + name, bytes);
-      return json({ status: "ok" });
+      return json({ error: "当前免费部署不提供在线音乐上传；请通过 GitHub 更新 music/ 目录。" }, 501);
     } catch (e) { return bad(e.message); }
   }
   if (method === "POST" && path === "/ai/owner-login") {
