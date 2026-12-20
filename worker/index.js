@@ -13,7 +13,8 @@ function decodeBase64Url(value) {
   return Uint8Array.from(atob(padded), ch => ch.charCodeAt(0));
 }
 async function isAdmin(request, env) {
-  const domain = String(env.ACCESS_TEAM_DOMAIN || "").replace("https://", "").replace("http://", "").replace(/\\/$/, "");
+  let domain = String(env.ACCESS_TEAM_DOMAIN || "").replace("https://", "").replace("http://", "");
+  if (domain.endsWith("/")) domain = domain.slice(0, -1);
   const audience = String(env.ACCESS_AUD || "");
   const expectedEmail = String(env.ADMIN_EMAIL || "").toLowerCase();
   const token = request.headers.get("Cf-Access-Jwt-Assertion") || "";
