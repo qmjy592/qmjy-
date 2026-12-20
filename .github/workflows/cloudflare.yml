@@ -18,8 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check Worker syntax
-        run: node --check worker/index.js
+      - name: Check Worker and browser module syntax
+        run: |
+          node --check worker/index.js
+          node --check public/gomoku-engine.js
+          node --check public/gomoku-local.js
       - name: Run Worker smoke tests
         run: node --test tests/*.test.js
       - name: Check required migration files
