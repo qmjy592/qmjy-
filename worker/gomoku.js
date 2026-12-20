@@ -81,7 +81,7 @@ export function applyGomokuAction(state, slot, data, now) {
         if (!state.last_move) return fail("没有可撤销的落子");
         const [x,y,player] = state.last_move;
         state.board[y][x]=0; state.move_count=Math.max(0,state.move_count-1);
-        state.current_player=player; state.undo_left[state.requester]--;
+        state.current_player=player; state.last_move=null; state.undo_left[state.requester]--;
         state.last_action_msg = `${state.requester} 悔棋成功`;
       } else {
         state.status="over"; state.winner="和棋";
