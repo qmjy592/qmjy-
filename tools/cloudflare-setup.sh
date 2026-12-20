@@ -14,7 +14,8 @@ wrangler whoami
 
 echo
 echo "== 检查/创建 D1 数据库 =="
-if ! wrangler d1 list | grep -Fq "qmjy-portal"; then
+D1_LIST="$(wrangler d1 list)"
+if ! printf '%s\n' "$D1_LIST" | grep -Fq "qmjy-portal"; then
   wrangler d1 create qmjy-portal
 else
   echo "D1 qmjy-portal 已存在。"
@@ -22,7 +23,8 @@ fi
 
 echo
 echo "== 检查/创建 R2 bucket =="
-if ! wrangler r2 bucket list | grep -Fq "qmjy-portal-media"; then
+R2_LIST="$(wrangler r2 bucket list)"
+if ! printf '%s\n' "$R2_LIST" | grep -Fq "qmjy-portal-media"; then
   wrangler r2 bucket create qmjy-portal-media
 else
   echo "R2 qmjy-portal-media 已存在。"
