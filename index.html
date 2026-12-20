@@ -825,6 +825,175 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="DESKTOP_LAYOUT_REFRESH_20261220">
+/* Desktop layout refresh: isolated to desktop/tablet widths; mobile rules remain untouched. */
+@media (min-width: 769px) {
+  :root { --desktop-content-width: 1240px; }
+  html { scroll-behavior: smooth; }
+  body {
+    padding-top: 112px !important;
+    font-size: 15px !important;
+    background-image:
+      linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08)),
+      url('bg.png') !important;
+    background-size: cover !important;
+    background-position: center top !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+  }
+  body.dark {
+    background-image:
+      linear-gradient(135deg, rgba(22,10,38,.48), rgba(22,10,38,.30)),
+      url('bg.png') !important;
+  }
+  .container {
+    width: min(calc(100% - 64px), var(--desktop-content-width)) !important;
+    max-width: var(--desktop-content-width) !important;
+    padding: 24px 0 150px !important;
+  }
+  .nav-bar {
+    top: 18px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 48px) !important;
+    padding: 9px 18px !important;
+    gap: 10px !important;
+  }
+  .nav-bar .nav-scroll {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  .nav-bar button { padding: 10px 17px !important; font-size: .92rem !important; }
+  .nav-bar .settings-btn { margin-left: 8px !important; }
+  #topLeftTime {
+    top: 88px !important;
+    left: 24px !important;
+    z-index: 900 !important;
+    font-size: 12px !important;
+  }
+
+  /* Home: profile + metrics span the row; biography panels form a balanced grid. */
+  #home.active {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 22px !important;
+  }
+  #home > .profile-card,
+  #home > .stats-grid,
+  #home > #home-social-container {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  #home > .profile-card {
+    min-height: 220px;
+    align-items: center !important;
+    gap: 34px !important;
+    padding: 34px 42px !important;
+    border-radius: 28px !important;
+  }
+  #home .profile-card .avatar {
+    width: 156px !important;
+    height: 156px !important;
+    flex: 0 0 156px !important;
+  }
+  #home .profile-card .info-wrapper { min-width: 0 !important; }
+  #home .profile-card h1 { font-size: clamp(2rem, 3vw, 2.65rem) !important; }
+  #home .profile-card .motto { max-width: 760px; }
+  #home > .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    margin: 0 !important;
+  }
+  #home > .stats-grid .stat-box {
+    min-width: 0 !important;
+    min-height: 94px;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    padding: 14px 10px !important;
+  }
+  #home > .stats-grid .stat-box .num {
+    font-size: clamp(1.15rem, 1.5vw, 1.55rem) !important;
+  }
+  #home > .section-card {
+    flex: 1 1 calc(50% - 11px) !important;
+    width: calc(50% - 11px) !important;
+    max-width: calc(50% - 11px) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 28px !important;
+  }
+  #home > .section-card h3 { font-size: 1.12rem !important; margin-bottom: 18px !important; }
+  #home-social-container {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+  #home-social-container .social-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  #home-social-container .social-item { min-width: 0 !important; }
+
+  /* Secondary pages use the available desktop canvas instead of a narrow mobile card. */
+  #forum .section-card, #ai .section-card, #music .section-card,
+  #games .section-card, #accounts .section-card {
+    width: 100% !important;
+    max-width: 1120px !important;
+    margin: 0 auto !important;
+    padding: 30px 34px !important;
+  }
+  #chat-box { height: min(58vh, 620px) !important; min-height: 420px !important; }
+  .chat-input-group { max-width: 100% !important; }
+  #music-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+  #music-list .song-item { min-width: 0 !important; margin: 0 !important; }
+  #games .section-card { width: 100% !important; max-width: 1120px !important; }
+  #gomokuCanvas {
+    width: min(400px, 42vw) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 8px auto !important;
+  }
+  #game-minesweeper > div[style*="overflow-x:auto"] { overflow-x: auto !important; }
+  #minesweeperBoard { width: max-content !important; max-width: none !important; }
+  .player-bar {
+    width: min(880px, calc(100% - 64px)) !important;
+    max-width: 880px !important;
+    bottom: 18px !important;
+    padding: 10px 16px !important;
+  }
+  .player-bar .song-info { max-width: 180px !important; }
+  .player-bar .music-cover { width: 38px !important; height: 38px !important; }
+  .playlist-modal { width: min(720px, calc(100% - 64px)) !important; max-height: 62vh !important; }
+  .settings-drawer { width: min(390px, 34vw) !important; min-width: 320px !important; }
+  .modal-content { max-width: 560px !important; }
+  button, .social-item, .post-item { cursor: pointer; }
+  :where(button, a, input, textarea, select):focus-visible {
+    outline: 3px solid rgba(91,206,250,.85) !important;
+    outline-offset: 3px !important;
+  }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  .container { width: calc(100% - 40px) !important; }
+  #home > .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #home > .section-card { flex-basis: calc(50% - 11px) !important; }
+  .nav-bar { max-width: calc(100% - 32px) !important; }
+  .nav-bar button { padding-inline: 11px !important; }
+}
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
