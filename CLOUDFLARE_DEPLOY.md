@@ -74,5 +74,7 @@ Access Policy 只允许管理员邮箱。管理界面也支持服务端密码登
 
 - 不要把原始个人资料、论坛 JSON 或 API Key 复制进 D1/R2。
 - 不要把生产数据写入测试环境。
-- 本地 Python 服务仍保留作开发/回退路径，已同步会话令牌协议、静态资源服务和悔棋/和棋确认逻辑；本分支的 Worker 部署不会自动迁移本地 JSON、头像或音乐文件。
+- 本地 Python 服务仍保留作开发/回退路径，已同步管理员/主人模式会话令牌、五子棋令牌协议、静态资源服务和媒体路径校验；本分支的 Worker 部署不会自动迁移本地 JSON、头像或音乐文件。
+
+本地 Python 若要启用管理编辑、主人模式和 AI，需要把 `.env.example` 复制为 `.env`，填入独立的 `ADMIN_PASSWORD`、`OWNER_MODE_PASSWORD` 和 `DEEPSEEK_API_KEY`，然后在启动前执行 `set -a; . ./.env; set +a`。不要提交 `.env`。
 - 当前 D1/R2 资源仍需由仓库所有者在 Cloudflare 账号创建并绑定；在真实环境完成双浏览器和媒体验收之前，PR 仍保持 Draft，不合并到 main。
