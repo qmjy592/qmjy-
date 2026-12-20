@@ -230,12 +230,18 @@ async function handle(request, env) {
     const range = request.headers.get("range");
     if (range) headers.set("range", range);
     const asset = await env.ASSETS.fetch(new Request(new URL("/music/" + encodedPath, request.url), { headers }));
-    if (!asset.ok) return asset;
+    const assetType = asset.headers.get("content-type") || "";
+    // Oversized tracks are excluded from Workers Static Assets at deploy time.
+    // Fetch only a missing/SPA-fallback track from this repository's raw file URL.
+    const media = !asset.ok || assetType.includes("text/html")
+      ? await fetch(new Request("https://raw.githubusercontent.com/qmjy592/qmjy-/main/public/music/" + encodedPath, { headers }))
+      : asset;
+    if (!media.ok) return media;
     const contentType = ext === "m4a" ? "audio/mp4" : ext === "ogg" ? "audio/ogg" : ext === "wav" ? "audio/wav" : "audio/mpeg";
-    const responseHeaders = new Headers(asset.headers);
+    const responseHeaders = new Headers(media.headers);
     responseHeaders.set("content-type", contentType);
     responseHeaders.set("cache-control", "public, max-age=3600");
-    return new Response(asset.body, { status: asset.status, headers: responseHeaders });
+    return new Response(media.body, { status: media.status, headers: responseHeaders });
   }
   if (method === "POST" && path === "/music/upload") {
     const denied = await requireAdmin(request, env); if (denied) return denied;

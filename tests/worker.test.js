@@ -76,3 +76,30 @@ test("administrator login fails closed when ADMIN_PASSWORD is not configured", a
   }), env);
   assert.equal(response.status, 503);
 });
+
+test("oversized music tracks fall back to the repository and preserve byte ranges", async (t) => {
+  let upstreamUrl = "";
+  let upstreamRange = "";
+  t.mock.method(globalThis, "fetch", async (input, init = {}) => {
+    upstreamUrl = String(input instanceof Request ? input.url : input);
+    upstreamRange = new Headers(input instanceof Request ? input.headers : init.headers).get("range") || "";
+    return new Response("audio-range", {
+      status: 206,
+      headers: { "content-type": "audio/mp4", "content-range": "bytes 0-10/100" }
+    });
+  });
+  const assets = {
+    fetch: async () => new Response("<!doctype html><title>SPA</title>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" }
+    })
+  };
+  const path = "/music/file/" + encodeURIComponent("二次元/反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a");
+  const response = await worker.fetch(new Request("https://portal.example" + path, {
+    headers: { range: "bytes=0-10" }
+  }), { ...env, ASSETS: assets });
+  assert.equal(response.status, 206);
+  assert.equal(await response.text(), "audio-range");
+  assert.equal(upstreamRange, "bytes=0-10");
+  assert.match(upstreamUrl, /raw\\.githubusercontent\\.com\\/qmjy592\\/qmjy-\\/main\\/public\\/music\\//);
+});
