@@ -97,6 +97,7 @@ export function applyGomokuAction(state, slot, data, now) {
   if (state.current_player !== playerNum) return fail("未轮到你操作");
   if (expireGomokuTurn(state, now)) return fail("本回合已超时，游戏结束");
   if (action === "undo" || action === "draw") {
+    if (action === "undo" && !state.last_move) return fail("当前没有可悔的落子");
     const counter = action === "undo" ? state.undo_left : state.draw_left;
     if (counter[color] <= 0) return fail("次数已用完");
     state.paused_time_left=Math.max(0,Math.ceil(state.turn_time_limit-(now-state.turn_start_ms)/1000));
