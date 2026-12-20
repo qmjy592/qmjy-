@@ -62,3 +62,12 @@ test("all inline browser scripts parse successfully", async () => {
   assert.ok(scripts.length > 0);
   for (const source of scripts) assert.doesNotThrow(() => new Function(source));
 });
+
+test("AI owner password is never embedded in the public page", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("'/ai/owner-login'"));
+  assert.ok(html.includes("sessionStorage.setItem('ai_owner_token', data.owner_token)"));
+  assert.ok(html.includes("owner_token: sessionStorage.getItem('ai_owner_token')"));
+  assert.doesNotMatch(html, /localStorage\\.(?:getItem|setItem)\\('is_owner'/);
+  assert.doesNotMatch(html, /prompt\\([^)]*\\)\\s*===/);
+});
