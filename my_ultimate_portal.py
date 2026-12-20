@@ -236,6 +236,7 @@ class AI(BaseHTTPRequestHandler):
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/ai/owner-login':
             if not OWNER_MODE_PASSWORD or len(OWNER_MODE_PASSWORD) < 16: return self.send_json({"error": "主人模式尚未配置或密码强度不足。"}, 503)
+            if not self.allow_admin_login(): return self.send_json({"error": "登录尝试过于频繁，请 10 分钟后再试。"}, 429)
             try:
                 data = json.loads(raw)
                 password = data.get("password", "") if isinstance(data, dict) else ""
