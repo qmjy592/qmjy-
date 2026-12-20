@@ -79,8 +79,14 @@ class AI(BaseHTTPRequestHandler):
             else: self.send_json({"error": "管理员会话无效"}, 401)
         elif self.path == '/avatar':
             if os.path.exists(AVATAR_FILE):
-                self.send_response(200); self.send_header('Content-Type', 'image/png'); self.end_headers()
-                self.wfile.write(open(AVATAR_FILE, 'rb').read())
+                image_data = open(AVATAR_FILE, 'rb').read()
+                if image_data.startswith(b'\\x89PNG\\r\\n\\x1a\\n'): image_type = 'image/png'
+                elif image_data.startswith(b'\\xff\\xd8\\xff'): image_type = 'image/jpeg'
+                elif image_data.startswith(b'RIFF') and image_data[8:12] == b'WEBP': image_type = 'image/webp'
+                else: image_type = 'application/octet-stream'
+                self.send_response(200); self.send_header('Content-Type', image_type)
+                self.send_header('Content-Length', str(len(image_data))); self.end_headers()
+                self.wfile.write(image_data)
             else:
                 fallback = os.path.join(BASE_DIR, 'public', 'avatar.svg')
                 if os.path.isfile(fallback):
