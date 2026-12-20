@@ -351,6 +351,17 @@ async function handle(request, env) {
       const hash = await tokenHash(token), now = Date.now();
       return updateGame(env, state => {
         state.auth ||= { p1: null, p2: null }; state.last_seen ||= { p1: 0, p2: 0 }; state.queue ||= [];
+        let expired = false;
+        for (const slot of ["p1", "p2"]) if (state.auth[slot] && now - Number(state.last_seen[slot] || 0) > 45_000) {
+          state.auth[slot] = null; state.players[slot] = false; state.last_seen[slot] = 0; expired = true;
+        }
+        state.queue = state.queue.filter(item => now - Number(item.last_seen || 0) <= 45_000);
+        if (expired) {
+          const queue = state.queue;
+          Object.assign(state, createInitialGomokuState());
+          state.auth = { p1: null, p2: null }; state.players = { p1: false, p2: false };
+          state.last_seen = { p1: 0, p2: 0 }; state.queue = queue;
+        }
         for (const slot of ["p1", "p2"]) if (state.auth[slot] === hash) {
           state.last_seen[slot] = now;
           return { changed: true, response: json({ role: slot, status: state.status, queue_position: 0 }) };
