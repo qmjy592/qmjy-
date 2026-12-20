@@ -27,6 +27,7 @@ jobs:
           node --check worker/gomoku.js
           bash -n tools/cloudflare-setup.sh
           bash -n tools/import-media-to-r2.sh
+          python -m py_compile tools/import-public-data.py
           python -m py_compile my_ultimate_portal.py
           node --check public/gomoku-engine.js
           node --check public/gomoku-local.js
@@ -43,6 +44,7 @@ jobs:
           test -s .github/workflows/deploy-cloudflare.yml
           test -s tools/cloudflare-setup.sh
           test -s tools/import-media-to-r2.sh
+          test -s tools/import-public-data.py
           test -s public/index.html
           grep -q 'DEEPSEEK_API_KEY' worker/index.js
           ! grep -Eq 'sk-[A-Za-z0-9]{20,}' my_ultimate_portal.py
