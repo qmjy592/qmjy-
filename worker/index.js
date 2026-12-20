@@ -1,3 +1,5 @@
+import { createInitialGomokuState, publicGomokuState, applyGomokuAction, expireGomokuTurn } from "./gomoku.js";
+
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const DEFAULT_PROFILE = { nickname: "芊茗静语", motto: "欢迎来到我的个人空间", exp: "", hrt: "", bilibili: "", twitter: "", google: "", other: "" };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
@@ -22,13 +24,42 @@ async function profileGet(env) {
   const row = await env.DB.prepare("SELECT data FROM profile WHERE id=1").first();
   return row ? JSON.parse(row.data) : DEFAULT_PROFILE;
 }
+async function tokenHash(token) {
+  const bytes = new TextEncoder().encode(token);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+async function updateGame(env, mutate) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    let row = await env.DB.prepare("SELECT state, version FROM gomoku_state WHERE id=1").first();
+    if (!row) {
+      await env.DB.prepare("INSERT OR IGNORE INTO gomoku_state(id,state,version) VALUES(1,?,0)").bind(JSON.stringify(createInitialGomokuState())).run();
+      continue;
+    }
+    let state;
+    try { state = JSON.parse(row.state); } catch { state = createInitialGomokuState(); }
+    const result = await mutate(state);
+    if (!result.changed) return result.response;
+    const saved = await env.DB.prepare("UPDATE gomoku_state SET state=?, version=version+1, updated_at=CURRENT_TIMESTAMP WHERE id=1 AND version=?")
+      .bind(JSON.stringify(state), Number(row.version || 0)).run();
+    if (saved.meta?.changes === 1) return result.response;
+  }
+  return json({ error: "游戏状态正在被其他玩家更新，请重试。" }, 409);
+}
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
 
-  if (method === "GET" && path === "/health") return json({ status: "ok", service: "qmjy-portal-worker" });
+  if (method === "GET" && path === "/health") {
+    try { await env.DB.prepare("SELECT 1 AS ok").first(); await env.MEDIA.list({ limit: 1 }); return json({ status: "ok", service: "qmjy-portal-worker", database: "ok", media: "ok" }); }
+    catch { return json({ status: "degraded", service: "qmjy-portal-worker", database: "unavailable_or_unconfigured", media: "unavailable_or_unconfigured" }, 503); }
+  }
   if (method === "GET" && path === "/profile/get") return json(await profileGet(env));
   if (method === "POST" && path === "/profile/update") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
@@ -84,22 +115,19 @@ async function handle(request, env) {
     }));
   }
   if (method === "GET" && path.startsWith("/music/file/")) {
-    const key = "music/" + decodeURIComponent(path.slice("/music/file/".length));
-    if (key.includes("..") || key.includes("\\")) return bad("文件路径无效");
+    let decoded;
+    try { decoded = decodeURIComponent(path.slice("/music/file/".length)); } catch { return bad("文件路径无效"); }
+    const key = "music/" + decoded;
+    if (key.includes("..") || key.includes("\\") || key.startsWith("music//")) return bad("文件路径无效");
     const rangeHeader = request.headers.get("range");
     let obj, status = 200, extra = {};
     if (rangeHeader) {
       const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
       if (match) {
-        const offset = Number(match[1]);
-        const end = match[2] ? Number(match[2]) : undefined;
+        const offset = Number(match[1]), end = match[2] ? Number(match[2]) : undefined;
         if (Number.isSafeInteger(offset) && (end === undefined || (Number.isSafeInteger(end) && end >= offset))) {
           obj = await env.MEDIA.get(key, { range: { offset, ...(end === undefined ? {} : { length: end - offset + 1 }) } });
-          if (obj && obj.range) {
-            status = 206;
-            extra["content-range"] = `bytes ${obj.range.offset}-${obj.range.offset + obj.range.length - 1}/${obj.size}`;
-            extra["content-length"] = String(obj.range.length);
-          }
+          if (obj && obj.range) { status = 206; extra["content-range"] = `bytes ${obj.range.offset}-${obj.range.offset + obj.range.length - 1}/${obj.size}`; extra["content-length"] = String(obj.range.length); }
         }
       }
     }
@@ -113,8 +141,7 @@ async function handle(request, env) {
     const denied = await requireAdmin(request, env); if (denied) return denied;
     try {
       const data = await readJson(request, 15_000_000);
-      const name = safeName(data.name);
-      const ext = name.split(".").pop().toLowerCase();
+      const name = safeName(data.name), ext = name.split(".").pop().toLowerCase();
       if (!name || !["mp3","wav","ogg","m4a"].includes(ext)) return bad("音乐格式不支持");
       const category = safeName(data.category || "未分类") || "未分类";
       const match = String(data.data || "").match(/^data:audio\/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/);
@@ -129,20 +156,54 @@ async function handle(request, env) {
   if (method === "POST" && path === "/chat") {
     if (!env.DEEPSEEK_API_KEY) return json({ reply: "AI 服务尚未配置，请稍后再试。" }, 503);
     try {
-      const data = await readJson(request, 16_000);
-      const message = String(data.message || "").trim();
+      const data = await readJson(request, 16_000), message = String(data.message || "").trim();
       if (!message || message.length > 6000) return bad("消息长度须为 1–6000 字");
-      const payload = { model: env.DEEPSEEK_MODEL || "deepseek-chat", messages: [
-        { role: "system", content: "你是一个客观、友好、简洁的中文 AI 助手。不要声称拥有未提供的个人记忆。" },
-        { role: "user", content: message }
-      ], temperature: 0.7, max_tokens: 512 };
+      const payload = { model: env.DEEPSEEK_MODEL || "deepseek-chat", messages: [{ role: "system", content: "你是一个客观、友好、简洁的中文 AI 助手。不要声称拥有未提供的个人记忆。" }, { role: "user", content: message }], temperature: 0.7, max_tokens: 512 };
       const upstream = await fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.DEEPSEEK_API_KEY }, body: JSON.stringify(payload), signal: AbortSignal.timeout(25000) });
       const result = await upstream.json();
       if (!upstream.ok) return json({ reply: "AI 服务暂时不可用。" }, 502);
       return json({ reply: result.choices?.[0]?.message?.content || "暂时没有收到回复。" });
     } catch { return json({ reply: "AI 请求失败，请稍后重试。" }, 502); }
   }
-  if (["/api/state","/api/join","/api/action"].includes(path)) return json({ error: "五子棋云端状态迁移尚未完成，暂不可用。" }, 503);
+  if (path === "/api/join" && method === "POST") {
+    try {
+      const data = await readJson(request, 4_000);
+      const supplied = typeof data.session_token === "string" ? data.session_token : "";
+      const token = supplied || newToken(), hash = await tokenHash(token);
+      const response = await updateGame(env, state => {
+        for (const slot of ["p1", "p2"]) if (state.auth?.[slot] === hash) return { changed: false, response: json({ role: slot, status: state.status }) };
+        let role = state.auth?.p1 ? (state.auth?.p2 ? "spectator" : "p2") : "p1";
+        if (role !== "spectator") {
+          state.auth ||= { p1: null, p2: null };
+          state.auth[role] = hash;
+          state.players[role] = true;
+          if (state.players.p1 && state.players.p2 && state.status === "waiting") { state.status = "ready_match"; state.last_action_msg = "双方已连接，请点击开始游戏！"; }
+        }
+        return { changed: role !== "spectator", response: json({ role, status: state.status, ...(role === "spectator" ? {} : { session_token: token }) }) };
+      });
+      return response;
+    } catch (e) { return bad(e.message); }
+  }
+  if (path === "/api/state" && method === "GET") {
+    return updateGame(env, state => {
+      const changed = expireGomokuTurn(state, Date.now());
+      return { changed, response: json(publicGomokuState(state, Date.now())) };
+    });
+  }
+  if (path === "/api/action" && method === "POST") {
+    try {
+      const data = await readJson(request, 4_000);
+      const token = typeof data.session_token === "string" ? data.session_token : "";
+      if (!token || token.length > 128) return bad("玩家会话无效，请重新加入游戏。", 401);
+      const hash = await tokenHash(token);
+      return updateGame(env, state => {
+        const role = state.auth?.p1 === hash ? "p1" : state.auth?.p2 === hash ? "p2" : null;
+        if (!role) return { changed: false, response: json({ error: "玩家会话已失效，请重新加入游戏。" }, 401) };
+        const result = applyGomokuAction(state, role, data, Date.now());
+        return { changed: result.changed, response: json(result.body, result.status || 200) };
+      });
+    } catch (e) { return bad(e.message); }
+  }
   if (path.startsWith("/api/")) return bad("API 不存在", 404);
   return env.ASSETS.fetch(request);
 }
