@@ -1,0 +1,21 @@
+name = "qmjy-portal"
+main = "worker/index.js"
+compatibility_date = "2026-12-20"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qmjy-portal"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "qmjy-portal-media"
+
+[vars]
+DEEPSEEK_MODEL = "deepseek-chat"
