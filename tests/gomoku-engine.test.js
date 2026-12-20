@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createBoard, placeMove, chooseAiMove } from "../public/gomoku-engine.js";
 
 test("a legal black move always hands the turn to white", () => {
@@ -44,4 +45,10 @@ test("AI blocks an immediate opponent win", () => {
   assert.equal(move.y, 7);
   const result = placeMove(board, move.x, move.y, 2);
   assert.equal(result.winner, 0);
+});
+
+test("multiplayer player IDs are isolated per browser tab", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(html, /sessionStorage\\.getItem\\(['"]gomo_client_id['"]\\)/);
+  assert.doesNotMatch(html, /localStorage\\.(?:getItem|setItem)\\(['"]gomo_client_id['"]/);
 });
