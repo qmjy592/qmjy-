@@ -32,3 +32,23 @@ test("AI endpoint fails closed when the server secret is not configured", async 
   }), env);
   assert.equal(response.status, 503);
 });
+
+test("forged Access email headers cannot authorize profile writes without a signed JWT", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/profile/update", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "Cf-Access-Authenticated-User-Email": "admin@example.com"
+    },
+    body: JSON.stringify({ nickname: "forged" })
+  }), { ...env, ADMIN_EMAIL: "admin@example.com" });
+  assert.equal(response.status, 403);
+});
+test("multiplayer actions reject missing session tokens before touching D1", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/api/action", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ role: "p1", action: "reset" })
+  }), env);
+  assert.equal(response.status, 401);
+});
