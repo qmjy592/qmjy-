@@ -1,6 +1,7 @@
 name = "qmjy-portal"
 main = "worker/index.js"
 compatibility_date = "2026-12-20"
+keep_vars = true
 
 [assets]
 directory = "./public"
