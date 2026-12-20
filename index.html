@@ -1270,6 +1270,74 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="DESKTOP_HOME_SOCIAL_EXPERIENCE_HRT_LAYOUT_20261220">
+/* Desktop home: social + experience above one centered HRT card. Mobile stays untouched. */
+@media (min-width: 769px) {
+  #home.active {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows:
+      minmax(118px, 0.82fr)
+      minmax(76px, 0.48fr)
+      minmax(0, 1.35fr)
+      minmax(0, 1.05fr) !important;
+    grid-template-areas:
+      "profile profile"
+      "stats stats"
+      "social experience"
+      "hrt hrt" !important;
+    row-gap: clamp(12px, 1.15vh, 18px) !important;
+    column-gap: var(--desk-gap, 14px) !important;
+  }
+
+  #home-social-container {
+    grid-area: social !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    order: initial !important;
+  }
+
+  #home > .section-card:has(#title-exp) {
+    grid-area: experience !important;
+  }
+
+  #home > .section-card:has(#title-hrt) {
+    grid-area: hrt !important;
+    width: min(82%, 1180px) !important;
+    max-width: 1180px !important;
+    justify-self: center !important;
+    align-self: stretch !important;
+  }
+
+  #home-social-container .social-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: clamp(8px, 0.8vw, 12px) !important;
+  }
+
+  #home-social-container .social-item {
+    min-width: 0 !important;
+  }
+
+  #home > .section-card:has(#title-hrt) #p-hrt {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  #home > .section-card:has(#title-hrt) #hrt-more-btn {
+    flex: 0 0 auto !important;
+    margin-top: 4px !important;
+  }
+}
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
