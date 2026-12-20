@@ -17,7 +17,7 @@ npx wrangler d1 migrations apply qmjy-portal --remote
 npx wrangler deploy
 ```
 
-资源部署完成后，可运行 `bash tools/import-media-to-r2.sh`，把仓库中的头像和音乐文件导入远程 R2（不会上传 profile/forum/hrt JSON）。\n\nTermux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`，然后运行 `bash tools/cloudflare-setup.sh`。脚本会创建或复用 D1/R2、提示绑定真实 Database ID、执行 migrations、交互式设置 Worker Secrets（管理员密码、主人模式密码和 DeepSeek Key）并部署。脚本会先备份原 `wrangler.toml` 到 `build/cloudflare-setup-backup/`。
+资源部署完成后，可运行 `bash tools/import-media-to-r2.sh`，把仓库中的头像和音乐文件导入远程 R2。若确认原个人资料/论坛内容均可公开，再分别运行 `python tools/import-public-data.py --profile` 和/或 `python tools/import-public-data.py --forum`；脚本会要求输入 `PUBLIC` 二次确认。它不会导入 `hrt` 字段或 `hrt.json`，也不会自动运行。\n\nTermux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`，然后运行 `bash tools/cloudflare-setup.sh`。脚本会创建或复用 D1/R2、提示绑定真实 Database ID、执行 migrations、交互式设置 Worker Secrets（管理员密码、主人模式密码和 DeepSeek Key）并部署。脚本会先备份原 `wrangler.toml` 到 `build/cloudflare-setup-backup/`。
 
 也可以使用仓库的 GitHub Actions 手动部署工作流；需先在 GitHub 仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 至少需要 Workers Scripts: Edit、D1: Edit、R2 Storage: Edit 权限。
 
