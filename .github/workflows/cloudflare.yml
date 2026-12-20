@@ -26,7 +26,6 @@ jobs:
           node --check worker/index.js
           node --check worker/gomoku.js
           bash -n tools/cloudflare-setup.sh
-          bash -n tools/import-media-to-r2.sh
           python -m py_compile tools/import-public-data.py
           python -c "import tomllib; tomllib.load(open('wrangler.toml', 'rb'))"
           python -m py_compile my_ultimate_portal.py
@@ -44,7 +43,6 @@ jobs:
           test -s migrations/0005_admin_sessions.sql
           test -s .github/workflows/deploy-cloudflare.yml
           test -s tools/cloudflare-setup.sh
-          test -s tools/import-media-to-r2.sh
           test -s tools/import-public-data.py
           test -s public/index.html
           grep -q 'DEEPSEEK_API_KEY' worker/index.js
