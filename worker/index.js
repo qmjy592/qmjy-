@@ -188,10 +188,15 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/stats/get") {
     const row = await env.DB.prepare("SELECT COUNT(*) AS posts FROM forum_posts").first();
-    return json({ days: 0, songs: 2, posts: row?.posts || 0 });
+    return json({ days: 0, songs: 5, posts: row?.posts || 0 });
   }
   if (method === "GET" && path === "/avatar") {
-    return env.ASSETS.fetch(new Request(new URL("/avatar.svg", request.url)));
+    const upstream = await fetch("https://raw.githubusercontent.com/qmjy592/qmjy-/cloudflare-free-migration/phase-1/avatar.png", { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!upstream.ok) return env.ASSETS.fetch(new Request(new URL("/avatar.svg", request.url)));
+    return new Response(upstream.body, { status: 200, headers: {
+      "content-type": "image/png",
+      "cache-control": "public, max-age=3600"
+    } });
   }
   if (method === "POST" && path === "/upload_avatar") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
@@ -209,20 +214,32 @@ async function handle(request, env) {
     } catch (e) { return bad(e.message); }
   }
   if (method === "GET" && path === "/music/list") {
-    return json([{ name: "春風とアルメリア(feat.花隈千冬).mp3", file: "春風とアルメリア(feat.花隈千冬).mp3", category: "未分类" }]);
+    return json([
+      { name: "アサノマチ 初音ミク - 願い君へ.mp3", file: "二次元/アサノマチ 初音ミク - 願い君へ.mp3", category: "二次元" },
+      { name: "反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a", file: "二次元/反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a", category: "二次元" },
+      { name: "左手Luvsic右手星茶会夜萤火虫和你情霜葬花忘忧谣不染Luv Letter落了白会是什么感觉-哔哩哔哩.m4a", file: "二次元/左手Luvsic右手星茶会夜萤火虫和你情霜葬花忘忧谣不染Luv Letter落了白会是什么感觉-哔哩哔哩.m4a", category: "二次元" },
+      { name: "春風とアルメリア(feat.花隈千冬).mp3", file: "二次元/春風とアルメリア(feat.花隈千冬).mp3", category: "二次元" },
+      { name: "春風とアルメリア(feat.花隈千冬) (1).mp3", file: "春風とアルメリア(feat.花隈千冬) (1).mp3", category: "未分类" }
+    ]);
   }
   if (method === "GET" && path.startsWith("/music/file/")) {
     let decoded;
     try { decoded = decodeURIComponent(path.slice("/music/file/".length)); } catch { return bad("文件路径无效"); }
-    if (decoded.includes("..") || decoded.includes("\\\\") || decoded.includes("/")) return bad("文件路径无效");
-    const upstreamUrl = "https://raw.githubusercontent.com/qmjy592/qmjy-/cloudflare-free-migration/phase-1/music/" + encodeURIComponent(decoded);
+    const segments = decoded.split("/");
+    if (!segments.length || segments.length > 3 || segments.some(part => !part || part === "." || part === ".." || /[\\\\]/.test(part))) return bad("文件路径无效");
+    const filename = segments[segments.length - 1];
+    const ext = filename.split(".").pop().toLowerCase();
+    if (!["mp3", "m4a", "wav", "ogg"].includes(ext)) return bad("音乐格式不支持");
+    const encodedPath = segments.map(encodeURIComponent).join("/");
+    const upstreamUrl = "https://raw.githubusercontent.com/qmjy592/qmjy-/cloudflare-free-migration/phase-1/music/" + encodedPath;
     const headers = new Headers();
     const range = request.headers.get("range");
     if (range) headers.set("range", range);
     const upstream = await fetch(upstreamUrl, { headers });
     if (!upstream.ok) return new Response(null, { status: upstream.status });
+    const contentType = ext === "m4a" ? "audio/mp4" : ext === "ogg" ? "audio/ogg" : ext === "wav" ? "audio/wav" : "audio/mpeg";
     return new Response(upstream.body, { status: upstream.status, headers: {
-      "content-type": "audio/mpeg", "accept-ranges": "bytes",
+      "content-type": contentType, "accept-ranges": "bytes",
       "cache-control": "public, max-age=3600",
       ...(upstream.headers.get("content-range") ? { "content-range": upstream.headers.get("content-range") } : {}),
       ...(upstream.headers.get("content-length") ? { "content-length": upstream.headers.get("content-length") } : {})
