@@ -23,7 +23,8 @@
 
 ## Secrets 与访问安全
 
-部署后在 Worker Settings → Variables and Secrets 配置：
+首次部署不要求 Worker Secrets，以避免“Worker 尚未创建，无法在 Worker 设置页配置 Secrets”的循环依赖。基础 Worker 首次部署后，立即在 Workers & Pages → qmjy-portal → Settings → Variables and Secrets 添加以下 Secret 类型变量：
+
 - `ADMIN_EMAIL`
 - `ACCESS_TEAM_DOMAIN`
 - `ACCESS_AUD`
@@ -31,11 +32,16 @@
 - `OWNER_MODE_PASSWORD`（至少16字符）
 - `DEEPSEEK_API_KEY`
 
-旧 DeepSeek Key 和旧管理员/主人模式口令必须撤销/废弃，不得复用。新密钥只作为 Worker Secret，不要发到聊天或提交到仓库。Cloudflare Access Application 仍需在 Zero Trust 控制台创建并限制管理员邮箱。
+旧 DeepSeek Key 和旧管理员/主人模式口令必须撤销/废弃，不得复用。新密钥只作为 Worker Secret，不要发到聊天或提交到仓库。Cloudflare Access Application 仍需在 Zero Trust 控制台创建并限制管理员邮箱。未配置这些 Secrets 前，管理员登录、主人模式及 AI 功能不可用；公开页面、D1 基础接口可先行验证。
 
 ## 部署
 
-Termux Android 原生环境不支持 Wrangler；建议使用 GitHub Actions 的手动工作流部署。该工作流会应用 D1 migrations 并部署 Worker/静态资源。也可在受支持的 Linux/macOS 环境执行：
+1. 在 GitHub 仓库 Settings → Secrets and variables → Actions 添加 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。
+2. 在 Actions 中手动运行 **Deploy Cloudflare Worker**。工作流先应用 D1 migrations，再部署 Worker 和静态资源。
+3. 首次部署成功后，在 Cloudflare Worker 设置页配置上面的六项运行时 Secrets。
+4. 再次运行部署工作流，并完成 Access Application 配置。
+
+Termux Android 原生环境不支持 Wrangler；使用 GitHub Actions 的手动工作流部署。也可在受支持的 Linux/macOS 环境执行：
 
 ```sh
 bash tools/cloudflare-setup.sh
