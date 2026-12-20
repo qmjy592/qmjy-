@@ -39,3 +39,8 @@ clean_*.py
 desktop_*.py
 stop_*.py
 *.png.bak
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
