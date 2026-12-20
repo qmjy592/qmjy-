@@ -1,0 +1,29 @@
+name: Cloudflare Worker validation
+on:
+  push:
+    branches: [cloudflare-free-migration/phase-1]
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "migrations/**"
+      - "public/**"
+      - "wrangler.toml"
+      - ".github/workflows/cloudflare.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check worker/index.js
+      - name: Check required migration files
+        run: |
+          test -s wrangler.toml
+          test -s migrations/0001_initial.sql
+          test -s public/index.html
+          grep -q 'DEEPSEEK_API_KEY' worker/index.js
+          ! grep -Eq 'sk-[A-Za-z0-9]{20,}' my_ultimate_portal.py
