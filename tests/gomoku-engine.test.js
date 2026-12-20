@@ -68,6 +68,7 @@ test("AI owner password is never embedded in the public page", async () => {
   assert.ok(html.includes("'/ai/owner-login'"));
   assert.ok(html.includes("sessionStorage.setItem('ai_owner_token', data.owner_token)"));
   assert.ok(html.includes("owner_token: sessionStorage.getItem('ai_owner_token')"));
-  assert.doesNotMatch(html, /localStorage\\.(?:getItem|setItem)\\('is_owner'/);
-  assert.doesNotMatch(html, /prompt\\([^)]*\\)\\s*===/);
+  assert.equal(html.includes("localStorage.getItem('is_owner'"), false);
+  assert.equal(html.includes("localStorage.setItem('is_owner'"), false);
+  assert.equal(html.includes("prompt('请输入密码：') ==="), false);
 });
