@@ -57,7 +57,7 @@ test("multiplayer actions use server-issued session tokens, not client-supplied 
 
 test("all inline browser scripts parse successfully", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   assert.ok(scripts.length > 0);
   for (const source of scripts) assert.doesNotThrow(() => new Function(source));
