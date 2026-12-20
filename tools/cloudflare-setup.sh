@@ -32,9 +32,9 @@ fi
 
 echo
 wrangler d1 list
-read -r -p "粘贴上方 qmjy-portal 对应的 32 位 Database ID: " DATABASE_ID
-if [[ ! "$DATABASE_ID" =~ ^[0-9a-fA-F]{32}$ ]]; then
-  echo "Database ID 格式错误，必须是 32 位十六进制字符串。"
+read -r -p "粘贴上方 qmjy-portal 对应的 Database ID（UUID格式）: " DATABASE_ID
+if [[ ! "$DATABASE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+  echo "Database ID 格式错误，必须是 UUID 格式（8-4-4-4-12 位十六进制）。"
   exit 1
 fi
 
