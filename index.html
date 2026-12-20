@@ -984,7 +984,7 @@ body.dark #toast {
 }
 @media (min-width: 769px) and (max-width: 1100px) {
   .container { width: calc(100% - 40px) !important; }
-  #home > .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #home > .stats-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.28fr) minmax(0, 1.08fr) !important; }
   #home > .section-card { flex-basis: calc(50% - 11px) !important; }
   .nav-bar { max-width: calc(100% - 32px) !important; }
   .nav-bar button { padding-inline: 11px !important; }
@@ -999,8 +999,8 @@ body.dark #toast {
 /* Single-screen desktop dashboard. Only affects the desktop home page. */
 @media (min-width: 769px) {
   :root {
-    --desk-gap: clamp(12px, 1.15vw, 18px);
-    --desk-edge: clamp(22px, 2.1vw, 36px);
+    --desk-gap: clamp(10px, 0.95vw, 15px);
+    --desk-edge: clamp(14px, 1.5vw, 26px);
     --desk-card-radius: 22px;
   }
   html, body { min-height: 100%; }
@@ -1014,7 +1014,7 @@ body.dark #toast {
   }
   .container {
     width: calc(100% - (var(--desk-edge) * 2)) !important;
-    max-width: 1600px !important;
+    max-width: 1800px !important;
     height: calc(100vh - 112px) !important;
     height: calc(100svh - 112px) !important;
     min-height: 0 !important;
