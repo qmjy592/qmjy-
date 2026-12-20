@@ -47,10 +47,18 @@ test("AI blocks an immediate opponent win", () => {
   assert.equal(result.winner, 0);
 });
 
-test("multiplayer player IDs are isolated per browser tab", async () => {
+test("multiplayer actions use server-issued session tokens, not client-supplied roles", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("sessionStorage.getItem('gomo_client_id')"));
-  assert.ok(html.includes("sessionStorage.setItem('gomo_client_id', cid)"));
-  assert.ok(!html.includes("localStorage.getItem('gomo_client_id')"));
-  assert.ok(!html.includes("localStorage.setItem('gomo_client_id', cid)"));
+  assert.ok(html.includes("sessionStorage.getItem('gomo_session_token')"));
+  assert.ok(html.includes("sessionStorage.setItem('gomo_session_token', d.session_token)"));
+  assert.ok(!html.includes("JSON.stringify({ role: gomokuMyRole"));
+  assert.ok(!html.includes("gomo_client_id"));
+});
+
+test("all inline browser scripts parse successfully", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1]).filter(source => source.trim());
+  assert.ok(scripts.length > 0);
+  for (const source of scripts) assert.doesNotThrow(() => new Function(source));
 });
