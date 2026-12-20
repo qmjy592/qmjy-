@@ -1,15 +1,17 @@
 name: Cloudflare Worker Tests
+
 on:
   pull_request:
-    paths:
-      - "worker/**"
-      - "migrations/**"
-      - "tests/worker*.test.js"
-      - "tests/gomoku-ui.test.js"
-      - "public/index.html"
-      - "wrangler.toml"
-      - ".github/workflows/worker-tests.yml"
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   worker-tests:
     runs-on: ubuntu-latest
