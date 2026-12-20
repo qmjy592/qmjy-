@@ -111,11 +111,11 @@ function unbindLocalCanvas() {
 }
 function enterLocal(nextMode) {
   mode = nextMode;
-  if (window.gomokuTimer) { clearInterval(window.gomokuTimer); window.gomokuTimer = null; }
+  try { if (gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer = null; } } catch {}
   try { gomokuJoined = true; } catch {}
   bindLocalCanvas();
   if (levelWrap) levelWrap.hidden = mode !== "ai";
-  document.getElementById("gomoku-match-controls")?.setAttribute("hidden", "");
+  const matchControls = document.getElementById("gomoku-match-controls"); if (matchControls) matchControls.style.display = "none";
   document.getElementById("gomoku-undo")?.setAttribute("hidden", "");
   document.getElementById("gomoku-draw")?.setAttribute("hidden", "");
   document.getElementById("gomoku-role")?.closest("span")?.classList.remove("hidden");
@@ -125,7 +125,7 @@ function enterOnline() {
   mode = "online";
   unbindLocalCanvas();
   if (levelWrap) levelWrap.hidden = true;
-  document.getElementById("gomoku-match-controls")?.removeAttribute("hidden");
+  const matchControls = document.getElementById("gomoku-match-controls"); if (matchControls) matchControls.style.display = "flex";
   document.getElementById("gomoku-undo")?.removeAttribute("hidden");
   document.getElementById("gomoku-draw")?.removeAttribute("hidden");
   try { gomokuJoined = false; } catch {}
