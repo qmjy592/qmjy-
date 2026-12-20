@@ -1,5 +1,5 @@
 # Copyright (c) 2024 卢清茗. All Rights Reserved. 未经授权禁止修改和分发。
-import json, os, requests, base64, urllib.parse, re, datetime, threading, time, random
+import json, os, requests, base64, urllib.parse, re, datetime, threading, time, random, secrets, mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROFILE_FILE = os.path.join(BASE_DIR, "profile.json")
@@ -17,6 +17,7 @@ GOMOKU = {
     "undo_left": {"black": 3, "white": 3}, "draw_left": {"black": 3, "white": 3},
     "pending_action": None, "requester": None,
     "players": {"p1": None, "p2": None},
+    "session_tokens": {"p1": None, "p2": None},
     "match_ready": {"p1": False, "p2": False},
     "play_ready": {"p1": False, "p2": False},
     "roles": {"p1": None, "p2": None},
@@ -51,7 +52,13 @@ class AI(BaseHTTPRequestHandler):
             if os.path.exists(AVATAR_FILE):
                 self.send_response(200); self.send_header('Content-Type', 'image/png'); self.end_headers()
                 self.wfile.write(open(AVATAR_FILE, 'rb').read())
-            else: self.send_response(404); self.end_headers()
+            else:
+                fallback = os.path.join(BASE_DIR, 'public', 'avatar.svg')
+                if os.path.isfile(fallback):
+                    data = open(fallback, 'rb').read()
+                    self.send_response(200); self.send_header('Content-Type', 'image/svg+xml; charset=utf-8')
+                    self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)
+                else: self.send_response(404); self.end_headers()
         elif self.path == '/profile/get':
             self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
             self.wfile.write(open(PROFILE_FILE, 'rb').read())
@@ -114,8 +121,19 @@ class AI(BaseHTTPRequestHandler):
                 self.send_json({"board": GOMOKU["board"], "current_player": GOMOKU["current_player"], "status": GOMOKU["status"], "winner": GOMOKU["winner"], "time_left": time_left, "undo_left": GOMOKU["undo_left"], "draw_left": GOMOKU["draw_left"], "pending_action": GOMOKU["pending_action"], "requester": GOMOKU["requester"], "last_action_msg": GOMOKU["last_action_msg"], "players": GOMOKU["players"], "match_ready": GOMOKU["match_ready"], "play_ready": GOMOKU["play_ready"], "roles": GOMOKU["roles"]})
         else:
             try:
-                self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.end_headers()
-                with open(os.path.join(BASE_DIR, 'index.html'), 'rb') as f: self.wfile.write(f.read())
+                public_root = os.path.realpath(os.path.join(BASE_DIR, 'public'))
+                relative = urllib.parse.unquote(self.path).lstrip('/')
+                if relative in ('', 'index.html'): relative = 'index.html'
+                candidate = os.path.realpath(os.path.join(public_root, relative))
+                if os.path.commonpath((public_root, candidate)) != public_root or not os.path.isfile(candidate):
+                    candidate = os.path.join(BASE_DIR, 'index.html')
+                data = open(candidate, 'rb').read()
+                content_type = mimetypes.guess_type(candidate)[0] or 'application/octet-stream'
+                if candidate.endswith('.html'): content_type = 'text/html; charset=utf-8'
+                self.send_response(200); self.send_header('Content-Type', content_type)
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Cache-Control', 'no-store' if candidate.endswith('.html') else 'public, max-age=3600')
+                self.end_headers(); self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError): pass
     def do_POST(self):
         l = int(self.headers['Content-Length']); raw = self.rfile.read(l)
@@ -150,21 +168,33 @@ class AI(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"status": "cloud_ready"}).encode())
         elif self.path == '/api/join':
             try:
-                client_id = json.loads(raw).get("client_id")
+                data = json.loads(raw)
+                supplied = data.get("session_token", "") if isinstance(data, dict) else ""
                 with gomoku_lock:
-                    if GOMOKU["players"]["p1"] is None: GOMOKU["players"]["p1"] = client_id; role = "p1"
-                    elif GOMOKU["players"]["p1"] == client_id: role = "p1"
-                    elif GOMOKU["players"]["p2"] is None: GOMOKU["players"]["p2"] = client_id; role = "p2"
-                    elif GOMOKU["players"]["p2"] == client_id: role = "p2"
-                    else: role = "spectator"
+                    role = next((slot for slot in ("p1", "p2") if supplied and GOMOKU["session_tokens"][slot] == supplied), None)
+                    token = supplied if role else secrets.token_urlsafe(32)
+                    if role is None:
+                        if GOMOKU["session_tokens"]["p1"] is None: role = "p1"
+                        elif GOMOKU["session_tokens"]["p2"] is None: role = "p2"
+                        else: role = "spectator"
+                        if role != "spectator":
+                            GOMOKU["session_tokens"][role] = token
+                            GOMOKU["players"][role] = True
                     if GOMOKU["players"]["p1"] and GOMOKU["players"]["p2"] and GOMOKU["status"] == "waiting":
                         GOMOKU["status"] = "ready_match"; GOMOKU["last_action_msg"] = "双方已连接，请点击开始游戏！"
-                    self.send_json({"role": role, "status": GOMOKU["status"]})
-            except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
+                    result = {"role": role, "status": GOMOKU["status"]}
+                    if role != "spectator": result["session_token"] = token
+                    self.send_json(result)
+            except Exception: self.send_json({"error": "加入游戏请求无效"}, 400)
         elif self.path == '/api/action':
             try:
-                data = json.loads(raw); role = data.get("role"); action = data.get("action")
+                data = json.loads(raw)
+                if not isinstance(data, dict): return self.send_json({"error": "请求格式无效"}, 400)
+                token = data.get("session_token", "")
+                action = data.get("action")
                 with gomoku_lock:
+                    role = next((slot for slot in ("p1", "p2") if token and GOMOKU["session_tokens"][slot] == token), None)
+                    if role is None: return self.send_json({"error": "玩家会话无效，请重新加入游戏"}, 401)
                     if action == "reset":
                         GOMOKU["board"] = [[0]*15 for _ in range(15)]
                         GOMOKU["current_player"] = 0
@@ -193,7 +223,8 @@ class AI(BaseHTTPRequestHandler):
                     if GOMOKU["status"] != "playing": return self.send_json({"error": "游戏未开始或已结束"})
                     my_role = GOMOKU["roles"].get(role)
                     if my_role is None: return self.send_json({"error": "身份未分配或已重置，请等待另一方重连"})
-                    if my_role != ("black" if GOMOKU["current_player"] == 1 else "white"): return self.send_json({"error": "未轮到你操作"})
+                    if GOMOKU["pending_action"] is not None and action not in ["agree", "reject"]:
+                        return self.send_json({"error": "请先处理对方的请求"})
                     if action in ["agree", "reject"]:
                         if GOMOKU["pending_action"] is None: return self.send_json({"error": "没有待处理请求"})
                         if action == "agree":
@@ -201,7 +232,7 @@ class AI(BaseHTTPRequestHandler):
                                 if GOMOKU["last_move"]:
                                     x, y = GOMOKU["last_move"]; GOMOKU["board"][y][x] = 0
                                     GOMOKU["current_player"] = 1 if GOMOKU["current_player"] == 2 else 2
-                                    GOMOKU["move_count"] -= 1
+                                    GOMOKU["move_count"] -= 1; GOMOKU["last_move"] = None
                                     if GOMOKU["requester"] in GOMOKU["undo_left"]: GOMOKU["undo_left"][GOMOKU["requester"]] -= 1
                                     GOMOKU["last_action_msg"] = f"{GOMOKU['requester']} 悔棋成功"
                             elif GOMOKU["pending_action"] == "draw":
@@ -214,7 +245,10 @@ class AI(BaseHTTPRequestHandler):
                             GOMOKU["last_action_msg"] = "对方拒绝了请求"; GOMOKU["pending_action"] = None; GOMOKU["requester"] = None
                             GOMOKU["turn_start_time"] = time.time() - (GOMOKU["turn_time_limit"] - GOMOKU.get("paused_time_left", 30))
                         return self.send_json({"status": "ok"})
+                    if my_role != ("black" if GOMOKU["current_player"] == 1 else "white"):
+                        return self.send_json({"error": "未轮到你操作"})
                     if action == "undo":
+                        if not GOMOKU["last_move"]: return self.send_json({"error": "当前没有可悔的落子"})
                         if GOMOKU["undo_left"].get(my_role, 0) <= 0: return self.send_json({"error": "次数已用完"})
                         GOMOKU["paused_time_left"] = max(0, int(GOMOKU["turn_time_limit"] - (time.time() - GOMOKU["turn_start_time"])))
                         GOMOKU["pending_action"] = "undo"; GOMOKU["requester"] = my_role; GOMOKU["last_action_msg"] = f"{my_role} 请求悔棋"
@@ -226,7 +260,7 @@ class AI(BaseHTTPRequestHandler):
                         return self.send_json({"status": "ok"})
                     if action == "place":
                         x = data.get("x"); y = data.get("y")
-                        if x is None or y is None or x < 0 or x >= 15 or y < 0 or y >= 15 or GOMOKU["board"][y][x] != 0: return self.send_json({"error": "位置无效"})
+                        if type(x) is not int or type(y) is not int or x < 0 or x >= 15 or y < 0 or y >= 15 or GOMOKU["board"][y][x] != 0: return self.send_json({"error": "位置无效"})
                         player_num = 1 if my_role == "black" else 2
                         GOMOKU["board"][y][x] = player_num; GOMOKU["last_move"] = (x, y); GOMOKU["move_count"] += 1
                         if check_win(x, y, player_num):
