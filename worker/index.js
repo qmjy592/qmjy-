@@ -89,7 +89,7 @@ async function handle(request, env) {
     const rangeHeader = request.headers.get("range");
     let obj, status = 200, extra = {};
     if (rangeHeader) {
-      const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+      const match = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader.trim());
       if (match) {
         const offset = Number(match[1]);
         const end = match[2] ? Number(match[2]) : undefined;
