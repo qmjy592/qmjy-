@@ -28,6 +28,7 @@ async function handle(request, env) {
   const method = request.method;
   if (method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" } });
 
+  if (method === "GET" && path === "/health") return json({ status: "ok", service: "qmjy-portal-worker" });
   if (method === "GET" && path === "/profile/get") return json(await profileGet(env));
   if (method === "POST" && path === "/profile/update") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
@@ -59,7 +60,8 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/avatar") {
     const obj = await env.MEDIA.get("avatar.png");
-    return obj ? new Response(obj.body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=300" } }) : new Response(null, { status: 404 });
+    if (obj) return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType || "image/png", "cache-control": "public, max-age=300" } });
+    return env.ASSETS.fetch(new Request(new URL("/avatar.svg", request.url)));
   }
   if (method === "POST" && path === "/upload_avatar") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
@@ -84,11 +86,28 @@ async function handle(request, env) {
   if (method === "GET" && path.startsWith("/music/file/")) {
     const key = "music/" + decodeURIComponent(path.slice("/music/file/".length));
     if (key.includes("..") || key.includes("\\")) return bad("文件路径无效");
-    const obj = await env.MEDIA.get(key);
+    const rangeHeader = request.headers.get("range");
+    let obj, status = 200, extra = {};
+    if (rangeHeader) {
+      const match = /^bytes=(\\d+)-(\\d*)$/.exec(rangeHeader.trim());
+      if (match) {
+        const offset = Number(match[1]);
+        const end = match[2] ? Number(match[2]) : undefined;
+        if (Number.isSafeInteger(offset) && (end === undefined || (Number.isSafeInteger(end) && end >= offset))) {
+          obj = await env.MEDIA.get(key, { range: { offset, ...(end === undefined ? {} : { length: end - offset + 1 }) } });
+          if (obj && obj.range) {
+            status = 206;
+            extra["content-range"] = `bytes ${obj.range.offset}-${obj.range.offset + obj.range.length - 1}/${obj.size}`;
+            extra["content-length"] = String(obj.range.length);
+          }
+        }
+      }
+    }
+    if (!obj) obj = await env.MEDIA.get(key);
     if (!obj) return new Response(null, { status: 404 });
     const ext = key.split(".").pop().toLowerCase();
     const type = ({ mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4" })[ext] || "application/octet-stream";
-    return new Response(obj.body, { headers: { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=3600" } });
+    return new Response(obj.body, { status, headers: { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=3600", ...extra } });
   }
   if (method === "POST" && path === "/music/upload") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
