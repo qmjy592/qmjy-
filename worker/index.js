@@ -258,7 +258,7 @@ async function handle(request, env) {
     } catch (e) { return bad(e.message); }
   }
   if (method === "POST" && path === "/ai/owner-login") {
-    if (!env.OWNER_MODE_PASSWORD) return json({ error: "主人模式尚未配置。" }, 503);
+    if (!env.OWNER_MODE_PASSWORD || env.OWNER_MODE_PASSWORD.length < 16) return json({ error: "主人模式尚未配置或密码强度不足。" }, 503);
     try {
       const data = await readJson(request, 4_000);
       if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
