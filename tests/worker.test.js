@@ -101,5 +101,5 @@ test("oversized music tracks fall back to the repository and preserve byte range
   assert.equal(response.status, 206);
   assert.equal(await response.text(), "audio-range");
   assert.equal(upstreamRange, "bytes=0-10");
-  assert.match(upstreamUrl, /raw\\.githubusercontent\\.com\\/qmjy592\\/qmjy-\\/main\\/public\\/music\\//);
+  assert.ok(upstreamUrl.includes("raw.githubusercontent.com/qmjy592/qmjy-/main/public/music/"));
 });
