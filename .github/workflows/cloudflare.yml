@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Check Worker syntax
         run: node --check worker/index.js
+      - name: Run Worker smoke tests
+        run: node --test tests/*.test.js
       - name: Check required migration files
         run: |
           test -s wrangler.toml
