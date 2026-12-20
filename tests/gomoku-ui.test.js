@@ -32,7 +32,7 @@ test("site settings expose desktop layout, appearance, persistence, and reset co
     assert.ok(html.includes(`id="${id}"`), `expected settings control ${id}`);
   }
   for (const fn of ["loadSettings", "applySettings", "resetSettings", "toggleDarkMode"]) {
-    assert.match(html, new RegExp(`function ${fn}\\\\(`));
+    assert.match(html, new RegExp(`function ${fn}\\(`));
   }
   assert.match(html, /SITE_GLASS_SETTINGS_REFRESH_20261220/);
   assert.match(html, /qmjy-site-settings/);
