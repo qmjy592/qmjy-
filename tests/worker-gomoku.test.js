@@ -8,6 +8,7 @@ class FakeStatement {
   async first() {
     if (this.sql.startsWith("SELECT state, version FROM gomoku_state")) return this.db.game;
     if (this.sql.startsWith("SELECT count FROM rate_limits")) return { count:this.db.limits.get(this.args[0])?.count || 0 };
+    if (this.sql.startsWith("SELECT expires_at FROM ai_owner_sessions")) return this.db.ownerSessions.has(this.args[0]) ? { expires_at:this.db.ownerSessions.get(this.args[0]) } : null;
     return null;
   }
   async run() {
@@ -17,6 +18,17 @@ class FakeStatement {
       this.db.limits.set(key,old && old.windowStart===windowStart
         ? {windowStart,count:old.count+1}
         : {windowStart,count:1});
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("DELETE FROM ai_owner_sessions")) {
+      if (this.sql.includes("expires_at<=")) {
+        const now=this.args[0];
+        for (const [key,expiry] of this.db.ownerSessions) if (expiry<=now) this.db.ownerSessions.delete(key);
+      } else this.db.ownerSessions.delete(this.args[0]);
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("INSERT INTO ai_owner_sessions")) {
+      this.db.ownerSessions.set(this.args[0],this.args[1]);
       return {meta:{changes:1}};
     }
     if (this.sql.startsWith("INSERT OR IGNORE INTO gomoku_state")) {
@@ -35,7 +47,7 @@ class FakeStatement {
   }
 }
 class FakeD1 {
-  constructor(){this.game=null;this.limits=new Map();}
+  constructor(){this.game=null;this.limits=new Map();this.ownerSessions=new Map();}
   prepare(sql){return new FakeStatement(this,sql);}
 }
 const env={DB:new FakeD1()};
@@ -88,4 +100,16 @@ test("concurrent joins do not overwrite a player slot", async () => {
   const state=JSON.parse(concurrentEnv.DB.game.state);
   assert.equal(state.players.p1,true);
   assert.equal(state.players.p2,true);
+});
+
+test("AI owner login stores only a hash of a random expiring session token",async()=>{
+  const ownerEnv={DB:new FakeD1(),OWNER_MODE_PASSWORD:"test-owner-passphrase-long-enough"};
+  const response=await worker.fetch(request("/ai/owner-login",{password:ownerEnv.OWNER_MODE_PASSWORD}),ownerEnv);
+  assert.equal(response.status,200);
+  const data=await response.json();
+  assert.equal(data.status,"ok");
+  assert.equal(typeof data.owner_token,"string");
+  assert.equal(ownerEnv.DB.ownerSessions.size,1);
+  assert.equal(ownerEnv.DB.ownerSessions.has(data.owner_token),false);
+  assert.ok([...ownerEnv.DB.ownerSessions.values()][0]>Math.floor(Date.now()/1000));
 });
