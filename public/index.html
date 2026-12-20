@@ -607,7 +607,7 @@ body { font-size: 14px !important; }
 }
 /* 电脑端：使用你的图片 */
 @media (min-width: 769px) {
-    body { background: url('public/bg.png') no-repeat center center fixed !important; background-size: cover !important; background-color: #F5A9B8 !important; }
+    body { background: url('/bg.png') no-repeat center center fixed !important; background-size: cover !important; background-color: #F5A9B8 !important; }
 }
 /* HRT 记录折叠样式 */
 #p-hrt { max-height: 350px !important; overflow-y: auto !important; transition: max-height 0.4s ease !important; }
@@ -836,7 +836,7 @@ body.dark #toast {
     font-size: 15px !important;
     background-image:
       linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08)),
-      url('public/bg.png') !important;
+      url('/bg.png') !important;
     background-size: cover !important;
     background-position: center top !important;
     background-attachment: fixed !important;
@@ -845,7 +845,7 @@ body.dark #toast {
   body.dark {
     background-image:
       linear-gradient(135deg, rgba(22,10,38,.48), rgba(22,10,38,.30)),
-      url('public/bg.png') !important;
+      url('/bg.png') !important;
   }
   .container {
     width: min(calc(100% - 64px), var(--desktop-content-width)) !important;
