@@ -825,6 +825,33 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="responsive-background-fix">
+/* 最终背景规则：桌面使用仓库图片，手机保留原有渐变；放在所有旧样式之后 */
+@media screen and (min-width: 769px) {
+  html, body {
+    background-color: #dce7f1 !important;
+    background-image: url("/bg.png") !important;
+    background-repeat: no-repeat !important;
+    background-position: center center !important;
+    background-size: cover !important;
+    background-attachment: fixed !important;
+  }
+  body.dark {
+    background-image: url("/bg.png") !important;
+  }
+}
+@media screen and (max-width: 768px) {
+  html, body {
+    background-image: linear-gradient(135deg, #5BCEFA 0%, #F5A9B8 35%, #FFFFFF 50%, #F5A9B8 65%, #5BCEFA 100%) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+  }
+  body.dark {
+    background-image: linear-gradient(135deg, #2d0a3e 0%, #4a154b 35%, #1a0b2e 50%, #4a154b 65%, #2d0a3e 100%) !important;
+  }
+}
+</style>
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
