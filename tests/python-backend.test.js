@@ -40,3 +40,11 @@ test("local Python admin writes require a server-issued admin session", async ()
   assert.ok(source.includes("ADMIN_SESSIONS[token] = expires_at"));
   assert.ok(source.includes("if not self.is_admin_request(): return self.send_json"));
 });
+
+test("local Python media endpoints constrain paths and validate upload payloads", async () => {
+  const source = await readFile(new URL("../my_ultimate_portal.py", import.meta.url), "utf8");
+  assert.ok(source.includes("os.path.commonpath((music_root, filepath))"));
+  assert.ok(source.includes("os.path.commonpath((music_root, cat_dir))"));
+  assert.ok(source.includes("base64.b64decode(match.group(2), validate=True)"));
+  assert.ok(source.includes("base64.b64decode(match.group(1), validate=True)"));
+});
