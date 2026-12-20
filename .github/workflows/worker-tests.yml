@@ -5,6 +5,8 @@ on:
       - "worker/**"
       - "migrations/**"
       - "tests/worker*.test.js"
+      - "tests/gomoku-ui.test.js"
+      - "public/index.html"
       - "wrangler.toml"
       - ".github/workflows/worker-tests.yml"
   workflow_dispatch:
@@ -28,4 +30,4 @@ jobs:
           test -d public/music
           test -d migrations
       - name: Run Worker regression tests
-        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js
+        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js tests/gomoku-ui.test.js

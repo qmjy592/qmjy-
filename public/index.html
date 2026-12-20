@@ -99,6 +99,12 @@ body.dark .playlist-item:hover { background: rgba(255,255,255,0.05); }
 .modal-btns .cancel { background: rgba(0,0,0,0.05); color: var(--text); }
 body.dark .modal-btns .cancel { background: rgba(255,255,255,0.1); }
 .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #F5A9B8, #d4a5ff); color: #fff; padding: 12px 24px; border-radius: 20px; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 10px 30px rgba(245, 169, 184, 0.4); text-align: center; font-size: 0.9rem; }
+.gomoku-modes { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:4px 0 14px; }
+.gomoku-modes button { padding:9px 14px; border-radius:14px; border:1px solid var(--border); background:var(--glass); color:var(--text); font-weight:700; cursor:pointer; }
+.gomoku-modes button.active { background:linear-gradient(135deg,var(--blue),var(--accent)); color:#fff; border-color:transparent; }
+.gomoku-local-controls { display:none; width:100%; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.gomoku-local-controls select { width:auto; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--glass); color:var(--text); }
+.gomoku-local-controls .game-btn { margin:0; }
 .game-switch { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; }
 .game-switch button { padding: 8px 20px; border-radius: 15px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-weight: bold; }
 .game-switch button.active { background: linear-gradient(135deg, var(--blue), var(--accent)); color: #fff; border-color: transparent; }
@@ -1344,6 +1350,49 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="SITE_GLASS_SETTINGS_REFRESH_20261220">
+:root{--glass-blur:18px;--glass-opacity:.34;--desktop-content-width:1440px;--desktop-ui-scale:1}
+.nav-bar,.settings-drawer,.profile-card,.section-card,.stat-box,.game-box,.game-switch,.social-item,.post-item,.playlist-modal,.playlist-item,.player-bar,.modal-content,.confirm-card,.chat-input-group,#chat-box,.song-item,.settings-header,.setting-section,.toast,.action-btn,.game-btn,.edit-btn,.post-btn,.nav-bar button:not(.active),input:not([type=range]):not([type=checkbox]),textarea,select{backdrop-filter:blur(var(--glass-blur)) saturate(145%)!important;-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(145%)!important}
+.profile-card,.section-card,.stat-box,.game-box,.social-item,.post-item,.song-item,.modal-content,.confirm-card,.chat-input-group,#chat-box,.settings-drawer,.playlist-modal,.player-bar{background:var(--glass)!important;border:1px solid var(--border)!important;box-shadow:0 12px 36px rgba(25,20,45,.12),inset 0 1px 0 rgba(255,255,255,.42)!important}
+body.dark .profile-card,body.dark .section-card,body.dark .stat-box,body.dark .game-box,body.dark .social-item,body.dark .post-item,body.dark .song-item,body.dark .modal-content,body.dark .confirm-card,body.dark .chat-input-group,body.dark #chat-box,body.dark .settings-drawer,body.dark .playlist-modal,body.dark .player-bar{background:rgba(34,17,57,var(--glass-opacity))!important;border-color:rgba(220,180,255,.3)!important;box-shadow:0 12px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important}
+.settings-drawer{right:-440px;width:min(420px,92vw)!important;max-width:92vw;height:100dvh;overflow-y:auto;padding:24px!important;z-index:4000}
+.settings-drawer.open{right:0}
+.settings-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:-4px -4px 18px;padding:8px 4px 18px;border-bottom:1px solid var(--border)}
+.settings-header h3{margin:0 0 4px;text-align:left}
+.settings-header p,.setting-group small{font-size:.78rem;color:var(--muted);opacity:.9}
+.settings-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--glass);color:var(--text);font-size:1.4rem}
+.setting-section{padding:14px;margin:0 0 14px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.12)}
+.setting-section h4{font-size:.92rem;margin-bottom:12px;color:var(--accent)}
+.setting-group{margin:0 0 15px}
+.setting-group:last-child{margin-bottom:0}
+.setting-group label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 0 7px}
+.setting-group output{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.setting-group input[type=range]{width:100%;accent-color:var(--accent)}
+.setting-group select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--glass);color:var(--text)}
+.setting-group small{display:block;margin-top:7px;line-height:1.5}
+.setting-check{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:.88rem}
+.settings-footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.settings-footer button{min-height:42px}
+.settings-reset{background:rgba(255,255,255,.14)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+.nav-bar{overflow:visible!important}
+.nav-bar .theme-toggle-btn,.nav-bar .settings-btn{width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:50%!important;flex:0 0 40px!important;background:var(--glass)!important;border:1px solid var(--border)!important;color:var(--text)!important}
+.nav-bar .theme-toggle-btn{margin-left:6px!important}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(min-width:769px){
+ .container{max-width:var(--desktop-content-width)!important}
+ body{font-size:calc(15px * var(--desktop-ui-scale,1))!important}
+ .settings-drawer{width:min(440px,36vw)!important;min-width:340px!important}
+ .desktop-setting{display:block}
+}
+@media(max-width:768px){
+ .desktop-setting{display:none!important}
+ .settings-drawer{width:min(420px,92vw)!important}
+ .nav-bar{overflow:visible!important;gap:4px!important;padding-inline:8px!important}
+ .nav-bar .theme-toggle-btn,.nav-bar .settings-btn{width:34px!important;height:34px!important;min-width:34px!important;flex-basis:34px!important;font-size:1rem!important}
+ .settings-footer{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
@@ -1361,7 +1410,8 @@ body.dark #toast {
 <button onclick="switchPage('games')" id="nav-games">🎮 小游戏</button>
 <button onclick="switchPage('accounts')" id="nav-accounts">媒体账号</button>
 </div>
-<button class="settings-btn" onclick="toggleSettingsDrawer()">⚙️</button>
+<button class="theme-toggle-btn" id="theme-toggle-btn" type="button" onclick="toggleDarkMode()" aria-label="切换夜间模式" title="切换夜间模式">🌙</button>
+<button class="settings-btn" onclick="toggleSettingsDrawer()" aria-label="打开设置" title="设置">⚙️</button>
 </div>
 <div class="container">
 <div id="home" class="page active">
@@ -1394,7 +1444,11 @@ body.dark #toast {
 <div id="forum" class="page"><div class="section-card"><h3 id="title-forum">💬 小论坛</h3><textarea id="post-content" rows="3" placeholder="写下你此刻的心情..."></textarea><button class="post-btn" onclick="submitPost()" id="btn-submit-post">发布帖子</button><div id="post-list" style="margin-top:20px;"></div></div></div>
 <div id="ai" class="page"><div class="section-card"><h3 id="title-ai">🤖 AI 伴侣</h3><div style="text-align:center; margin-bottom:15px;"><span id="ai-mode-label" style="font-size:0.85rem; font-weight:bold; color:var(--muted);">当前：访客模式</span><button onclick="toggleOwnerMode()" style="margin-left:10px; padding:6px 12px; border:none; border-radius:12px; background:var(--accent); color:#fff; cursor:pointer; font-weight:bold; font-size:0.8rem;" id="btn-owner-switch">👑 主人切换</button></div><div style="text-align:center; margin-bottom:15px;"><button onclick="startAI()" id="start-ai-btn" style="padding:10px 20px; border:none; border-radius:16px; background:linear-gradient(135deg, #5BCEFA, #4facfe); color:#fff; font-weight:bold; cursor:pointer;">🚀 一键启动AI大脑</button></div><div id="chat-box"></div><div class="chat-input-group"><input type="text" id="user-input" placeholder="和静语AI聊聊..." onkeydown="if(event.key==='Enter') sendChat()"><button onclick="sendChat()" id="send-btn" class="action-btn" style="width:auto; padding:0 20px;">发送</button></div></div></div>
 <div id="music" class="page"><div class="section-card"><h3 id="title-music">🎵 静语的音乐盒</h3><div style="text-align:center; margin-bottom:15px;"><input type="file" id="music-upload" accept=".mp3,.m4a,.wav,.ogg" multiple onchange="uploadMusic(event)" style="display:none;"><button onclick="requestMusicUpload()" class="action-btn" style="padding:10px 20px; font-size:0.9rem;" id="btn-upload-music">📁 上传本地音乐</button></div><div id="music-list"></div></div></div>
-<div id="games" class="page"><div class="section-card"><h3 id="title-games">🎮 小游戏</h3><div class="game-switch"><button id="switch-gomoku" class="active" onclick="switchGame('gomoku')">五子棋（联机）</button><button id="switch-minesweeper" onclick="switchGame('minesweeper')">扫雷（单机）</button></div><div class="game-box active" id="game-gomoku"><div class="game-info-row"><span>身份：<span id="gomoku-role">获取中...</span></span><span class="piece-dot black" id="gomoku-turn-dot"></span><span id="gomoku-timer">⏱ --</span></div><canvas id="gomokuCanvas" width="400" height="400"></canvas><div class="game-info-row" id="gomoku-status">正在连接服务器...</div><div id="gomoku-match-controls" style="margin-top:10px; display:flex; justify-content:center; gap:10px; width:100%;"><button class="game-btn" id="gomoku-match-btn" onclick="gomokuAction('ready_match')" style="display:none; background:#2ecc71;">✅ 开始游戏</button><button class="game-btn" id="gomoku-play-btn" onclick="gomokuAction('ready_play')" style="display:none; background:#e67e22;">🚀 准备就绪</button></div><div class="game-action-row"><button class="game-btn" id="gomoku-undo" onclick="gomokuAction('undo')">悔棋 (3)</button><button class="game-btn" id="gomoku-draw" onclick="gomokuAction('draw')">求和 (3)</button><button class="game-btn" onclick="gomokuReset()">🔄 重置游戏</button></div></div><div class="game-box" id="game-minesweeper"><div class="game-info-row"><span>💣 剩余：<span id="mine-count">0</span></span><select id="minesweeper-difficulty" onchange="changeDifficulty()" style="width:auto; padding:5px 10px;"><option value="easy">初级 9x9 10雷</option><option value="medium">中级 16x16 40雷</option><option value="hard">高级 16x30 99雷</option><option value="hell">地狱 20x20 120雷</option></select><span id="minesweeper-status">😊 游戏中</span></div><div style="overflow-x:auto; width:100%; padding:5px 0;"><div id="minesweeperBoard" style="display:grid; margin:0 auto;"></div></div><div><button class="game-btn" id="minesweeper-mode" onclick="toggleMineMode()">🚩 切换插旗</button><button class="game-btn" onclick="initMinesweeper()">🔄 重新开始</button></div></div></div><button id="hrt-more-btn" onclick="toggleHrt()">显示更多</button></div>
+<div id="games" class="page"><div class="section-card"><h3 id="title-games">🎮 小游戏</h3><div class="gomoku-modes" role="group" aria-label="五子棋模式">
+<button type="button" id="gomoku-mode-online" onclick="setGomokuMode('online')">🌐 联机对战</button>
+<button type="button" id="gomoku-mode-local" onclick="setGomokuMode('local')">👥 离线双人</button>
+<button type="button" id="gomoku-mode-ai" onclick="setGomokuMode('ai')">🤖 人机对战</button>
+</div><div class="game-switch"><button id="switch-gomoku" class="active" onclick="switchGame('gomoku')">五子棋</button><button id="switch-minesweeper" onclick="switchGame('minesweeper')">扫雷（单机）</button></div><div class="game-box active" id="game-gomoku"><div id="gomoku-mode-placeholder" class="game-info-row" style="display:flex; flex-direction:column; gap:8px; padding:18px; text-align:center;">请选择上方的五子棋模式开始游戏</div><div class="game-info-row" id="gomoku-online-info" style="display:none;"><span>身份：<span id="gomoku-role">获取中...</span></span><span class="piece-dot black" id="gomoku-turn-dot"></span><span id="gomoku-timer">⏱ --</span></div><canvas id="gomokuCanvas" width="400" height="400" style="display:none;"></canvas><div class="game-info-row" id="gomoku-status" style="display:none;">正在连接服务器...</div><div id="gomoku-match-controls" style="display:none; margin-top:10px; display:flex; justify-content:center; gap:10px; width:100%;"><button class="game-btn" id="gomoku-match-btn" onclick="gomokuAction('ready_match')" style="display:none; background:#2ecc71;">✅ 开始游戏</button><button class="game-btn" id="gomoku-play-btn" onclick="gomokuAction('ready_play')" style="display:none; background:#e67e22;">🚀 准备就绪</button></div><div class="game-action-row" id="gomoku-online-actions" style="display:none;"><button class="game-btn" id="gomoku-undo" onclick="gomokuAction('undo')">悔棋 (3)</button><button class="game-btn" id="gomoku-draw" onclick="gomokuAction('draw')">求和 (3)</button><button class="game-btn" onclick="gomokuReset()">🔄 重置游戏</button></div><div class="gomoku-local-controls" id="gomoku-local-controls"><label id="gomoku-ai-level-label" for="gomoku-ai-level">AI难度</label><select id="gomoku-ai-level" onchange="setGomokuDifficulty(this.value)"><option value="1">一级（入门）</option><option value="2">二级（普通）</option><option value="3">三级（困难）</option><option value="4" selected>顶级（最强）</option></select><button class="game-btn" onclick="resetLocalGomoku()">🔄 重新开始</button></div><div class="game-info-row" id="gomoku-local-status" style="display:none;">黑棋先手</div></div><div class="game-box" id="game-minesweeper"><div class="game-info-row"><span>💣 剩余：<span id="mine-count">0</span></span><select id="minesweeper-difficulty" onchange="changeDifficulty()" style="width:auto; padding:5px 10px;"><option value="easy">初级 9x9 10雷</option><option value="medium">中级 16x16 40雷</option><option value="hard">高级 16x30 99雷</option><option value="hell">地狱 20x20 120雷</option></select><span id="minesweeper-status">😊 游戏中</span></div><div style="overflow-x:auto; width:100%; padding:5px 0;"><div id="minesweeperBoard" style="display:grid; margin:0 auto;"></div></div><div><button class="game-btn" id="minesweeper-mode" onclick="toggleMineMode()">🚩 切换插旗</button><button class="game-btn" onclick="initMinesweeper()">🔄 重新开始</button></div></div></div><button id="hrt-more-btn" onclick="toggleHrt()">显示更多</button></div>
 <div id="accounts" class="page"><div class="section-card"><h3 id="title-accounts">🔗 我的媒体账号</h3><div id="social-links" class="social-grid"></div><button class="action-btn" style="margin-top:20px;" onclick="openAccountsModal()" id="btn-edit-accounts">✏️ 修改媒体账号</button></div></div>
 </div>
 <div class="player-bar hidden" id="player-bar" onclick="togglePlayerCollapse()">
@@ -1414,27 +1468,34 @@ body.dark #toast {
 <div class="playlist-header"><span id="playlist-title">本喵的音乐盒，敬请聆听</span><button onclick="togglePlaylist()">✕</button></div>
 <div class="playlist-content" id="playlist-content"></div>
 </div>
-<div class="settings-drawer" id="settings-drawer">
-<h3 id="settings-title">⚙️ 画面设置</h3>
-<div class="lang-btns"><button onclick="changeLanguage('zh')" id="lang-zh">中文</button><button onclick="changeLanguage('en')" id="lang-en">English</button><button onclick="changeLanguage('jp')" id="lang-jp">日本語</button></div>
-<div class="setting-group"><label id="label-brightness">亮度</label><input type="range" id="setting-brightness" min="0.5" max="1.5" step="0.1" value="1" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-contrast">对比度</label><input type="range" id="setting-contrast" min="0.5" max="1.5" step="0.1" value="1" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-saturate">饱和度</label><input type="range" id="setting-saturate" min="0" max="2" step="0.1" value="1" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-blur">磨砂模糊度</label><input type="range" id="setting-blur" min="0" max="40" step="1" value="10" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-radius">卡片圆角</label><input type="range" id="setting-radius" min="0" max="50" step="1" value="24" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-font-size">字体大小</label><input type="range" id="setting-font-size" min="12" max="24" step="1" value="16" oninput="applySettings()"></div>
-<div class="setting-group"><label id="label-line-height">字体行高</label><input type="range" id="setting-line-height" min="1.2" max="2.5" step="0.1" value="1.6" oninput="applySettings()"></div>
-<button class="action-btn" style="margin-top:10px;" onclick="toggleDarkMode()" id="btn-dark-mode">切换夜间模式</button>
-<button class="action-btn" style="margin-top:10px; background:rgba(255,255,255,0.2); color:var(--text); box-shadow:none;" onclick="toggleSettingsDrawer()" id="btn-close-settings">关闭设置</button>
+<div class="settings-drawer" id="settings-drawer" aria-label="网站设置">
+<div class="settings-header"><div><h3 id="settings-title">⚙️ 网站设置</h3><p>调整显示、外观与交互体验</p></div><button class="settings-close" type="button" onclick="toggleSettingsDrawer()" aria-label="关闭设置">×</button></div>
+<div class="setting-section"><h4>显示与布局</h4>
+<div class="setting-group desktop-setting"><label for="setting-resolution">电脑端显示方案</label><select id="setting-resolution" onchange="applySettings()"><option value="auto">自适应窗口</option><option value="1280">1280 宽屏</option><option value="1440" selected>1440 标准宽屏</option><option value="1600">1600 大屏</option><option value="1920">1920 全高清</option><option value="2560">2560 超宽屏</option></select><small>调整网站内容布局宽度，不会修改电脑显示器的系统分辨率。</small></div>
+<div class="setting-group desktop-setting"><label for="setting-scale">电脑端界面缩放 <output id="setting-scale-value">100%</output></label><input type="range" id="setting-scale" min="80" max="125" step="5" value="100" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-font-size">全站字体大小 <output id="setting-font-size-value">16px</output></label><input type="range" id="setting-font-size" min="12" max="22" step="1" value="16" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-line-height">文字行距 <output id="setting-line-height-value">1.6</output></label><input type="range" id="setting-line-height" min="1.2" max="2.4" step="0.1" value="1.6" oninput="applySettings()"></div>
 </div>
-<div class="modal" id="profile-modal"><div class="modal-content"><h3 id="modal-title-profile">✏️ 修改个人资料</h3><label id="label-nickname">昵称</label><input type="text" id="edit-nickname"><label id="label-cn">中文名</label><input type="text" id="edit-cn"><label id="label-jp">日文名</label><input type="text" id="edit-jp"><label id="label-gender">性别</label><select id="edit-gender" onchange="toggleCustomGender()"><option value="女">女</option><option value="男">男</option><option value="其他">其他</option></select><input type="text" id="edit-gender-custom" placeholder="自定义性别" style="display:none;"><label id="label-birth">出生年月日</label><input type="date" id="edit-birth"><label id="label-mbti">MBTI</label><input type="text" id="edit-mbti"><label id="label-location">现居地</label><input type="text" id="edit-location"><label id="label-motto">个性签名</label><textarea id="edit-motto" rows="2"></textarea><label id="label-exp">个人经历</label><textarea id="edit-exp" rows="3"></textarea><label id="label-hrt">HRT用药记录</label><textarea id="edit-hrt" rows="3"></textarea><div class="modal-btns"><button class="save" onclick="saveProfile()" id="save-profile-btn">保存</button><button class="cancel" onclick="closeProfileModal()" id="cancel-profile-btn">取消</button></div></div></div>
+<div class="setting-section"><h4>视觉效果</h4>
+<div class="setting-group"><label for="setting-brightness">亮度 <output id="setting-brightness-value">100%</output></label><input type="range" id="setting-brightness" min="0.6" max="1.4" step="0.05" value="1" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-contrast">对比度 <output id="setting-contrast-value">100%</output></label><input type="range" id="setting-contrast" min="0.7" max="1.4" step="0.05" value="1" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-saturate">色彩饱和度 <output id="setting-saturate-value">100%</output></label><input type="range" id="setting-saturate" min="0" max="1.8" step="0.1" value="1" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-blur">毛玻璃模糊度 <output id="setting-blur-value">18px</output></label><input type="range" id="setting-blur" min="4" max="36" step="1" value="18" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-glass-opacity">毛玻璃透明度 <output id="setting-glass-opacity-value">34%</output></label><input type="range" id="setting-glass-opacity" min="15" max="75" step="1" value="34" oninput="applySettings()"></div>
+<div class="setting-group"><label for="setting-radius">卡片圆角 <output id="setting-radius-value">24px</output></label><input type="range" id="setting-radius" min="8" max="36" step="1" value="24" oninput="applySettings()"></div>
+</div>
+<div class="setting-section"><h4>语言与辅助</h4><div class="lang-btns"><button onclick="changeLanguage('zh')" id="lang-zh">中文</button><button onclick="changeLanguage('en')" id="lang-en">English</button><button onclick="changeLanguage('jp')" id="lang-jp">日本語</button></div>
+<label class="setting-check"><input type="checkbox" id="setting-reduced-motion" onchange="applySettings()"> 减少动画与动态效果</label>
+</div>
+<div class="settings-footer"><button class="action-btn settings-reset" type="button" onclick="resetSettings()">恢复默认设置</button><button class="action-btn" type="button" onclick="toggleSettingsDrawer()" id="btn-close-settings">关闭设置</button></div>
+</div><div class="modal" id="profile-modal"><div class="modal-content"><h3 id="modal-title-profile">✏️ 修改个人资料</h3><label id="label-nickname">昵称</label><input type="text" id="edit-nickname"><label id="label-cn">中文名</label><input type="text" id="edit-cn"><label id="label-jp">日文名</label><input type="text" id="edit-jp"><label id="label-gender">性别</label><select id="edit-gender" onchange="toggleCustomGender()"><option value="女">女</option><option value="男">男</option><option value="其他">其他</option></select><input type="text" id="edit-gender-custom" placeholder="自定义性别" style="display:none;"><label id="label-birth">出生年月日</label><input type="date" id="edit-birth"><label id="label-mbti">MBTI</label><input type="text" id="edit-mbti"><label id="label-location">现居地</label><input type="text" id="edit-location"><label id="label-motto">个性签名</label><textarea id="edit-motto" rows="2"></textarea><label id="label-exp">个人经历</label><textarea id="edit-exp" rows="3"></textarea><label id="label-hrt">HRT用药记录</label><textarea id="edit-hrt" rows="3"></textarea><div class="modal-btns"><button class="save" onclick="saveProfile()" id="save-profile-btn">保存</button><button class="cancel" onclick="closeProfileModal()" id="cancel-profile-btn">取消</button></div></div></div>
 <div class="modal" id="accounts-modal"><div class="modal-content"><h3 id="modal-title-accounts">✏️ 修改媒体账号</h3><label id="label-bilibili">哔哩哔哩</label><input type="text" id="edit-bilibili"><label id="label-twitter">Twitter</label><input type="text" id="edit-twitter"><label id="label-google">Google</label><input type="text" id="edit-google"><label id="label-other">其他</label><input type="text" id="edit-other"><div class="modal-btns"><button class="save" onclick="saveAccounts()" id="save-accounts-btn">保存</button><button class="cancel" onclick="closeAccountsModal()" id="cancel-accounts-btn">取消</button></div></div></div>
 <div id="confirm-overlay"><div class="confirm-card"><h3 id="confirm-title">确认操作</h3><p id="confirm-text" style="margin:15px 0;">请确认</p><div style="display:flex;gap:10px;justify-content:center;"><button class="game-btn" style="background:#2ecc71;" onclick="handleConfirm(true)">✅ 同意</button><button class="game-btn" style="background:#e74c3c;" onclick="handleConfirm(false)">❌ 拒绝</button></div></div></div>
 <script>
 const hrtData = [[497122.8,1,"EV","sublingual"],[497138.2,1,"EV","sublingual"],[497147.48333333334,1,"EV","sublingual"],[497147.8333333333,6.25,"CPA","oral"],[497138.36666666664,6.25,"CPA","oral"],[497122.9666666667,6.25,"CPA","oral"],[497149.4166666667,12.5,"CPA","oral"],[497161.0833333333,1,"EV","sublingual"],[497161.4666666667,12.5,"CPA","oral"],[497171.98333333334,1,"EV","sublingual"],[497172.5,12.5,"CPA","oral"],[497184.3333333333,1,"EV","sublingual"],[497195.18333333335,1,"EV","sublingual"],[497208.0333333333,1,"EV","sublingual"],[497208.68333333335,12.5,"CPA","oral"],[497239.23333333334,1,"EV","sublingual"],[497240.0333333333,12.5,"CPA","oral"],[497246.7166666667,1,"EV","sublingual"],[497259.0833333333,1,"EV","sublingual"],[497268.3,1,"EV","sublingual"],[497259.81666666665,12.5,"CPA","oral"],[497280.0333333333,1,"EV","sublingual"],[497293.26666666666,1,"EV","sublingual"],[497293.81666666665,12.5,"CPA","oral"],[497321.4166666667,1,"EV","sublingual"],[497321.85,1,"EV","sublingual"],[497322.01666666666,12.5,"CPA","oral"],[497345.4166666667,1,"EV","sublingual"],[497346.56666666665,12.5,"CPA","oral"],[497384.6666666667,1,"EV","sublingual"],[496639.6666666667,1,"EV","sublingual"],[497385.5,12.5,"CPA","oral"],[497410.85,1,"EV","sublingual"],[497411.3,12.5,"CPA","oral"],[497433.86666666664,1,"EV","sublingual"],[497434.5,12.5,"CPA","oral"],[497456.43333333335,1,"EV","sublingual"],[497458.5333333333,7.5,"CPA","oral"],[497475.5,1,"EV","sublingual"],[497499.8333333333,1,"EV","sublingual"],[497507.0833333333,1,"EV","sublingual"],[497508,12.5,"CPA","oral"],[497521.11666666664,1,"EV","sublingual"],[497522.06666666665,12.5,"CPA","oral"],[497532,1,"EV","sublingual"],[497533.2,12.5,"CPA","oral"]];
 const translations = { zh: { nav_home: "首页", nav_forum: "小论坛", nav_ai: "AI陪伴", nav_music: "音乐盒", nav_games: "🎮 小游戏", nav_accounts: "媒体账号", title_exp: "📜 个人经历", title_hrt: "💊 HRT用药记录", title_forum: "💬 小论坛", title_ai: "🤖 AI 伴侣", title_music: "🎵 静语的音乐盒", title_games: "🎮 小游戏", title_accounts: "🔗 我的媒体账号", btn_edit_profile: "✏️ 修改个人资料", btn_submit_post: "发布帖子", btn_owner_switch: "👑 主人切换", btn_upload_music: "📁 上传本地音乐", btn_edit_accounts: "✏️ 修改媒体账号", btn_dark_mode: "切换夜间模式", btn_close_settings: "关闭设置", placeholder_post: "写下你此刻的心情...", placeholder_chat: "和静语AI聊聊...", placeholder_gender_custom: "自定义性别", send_btn: "发送", start_ai_btn: "🚀 一键启动AI大脑", settings_title: "⚙️ 画面设置", playlist_title: "本喵的音乐盒，敬请聆听", modal_title_profile: "✏️ 修改个人资料", modal_title_accounts: "✏️ 修改媒体账号", save: "保存", cancel: "取消", label_nickname: "昵称", label_cn: "中文名", label_jp: "日文名", label_gender: "性别", label_birth: "出生年月日", label_mbti: "MBTI", label_location: "现居地", label_motto: "个性签名", label_exp: "个人经历", label_hrt: "HRT用药记录", label_bilibili: "哔哩哔哩", label_twitter: "Twitter", label_google: "Google", label_other: "其他", label_brightness: "亮度", label_contrast: "对比度", label_saturate: "饱和度", label_blur: "磨砂模糊度", label_radius: "卡片圆角", label_font_size: "字体大小", label_line_height: "字体行高", ai_guest: "当前：访客模式", ai_owner: "当前：主人模式", stat_days: "距离出生已经", stat_posts: "帖子", stat_songs: "歌曲", stat_hrt: "HRT开始已经", stat_progynon: "购买补佳乐已经", stat_followup: "复诊已经", stat_diagnosis: "首诊诊断已经", stat_work: "工作开始但还没工作已经", stat_saving: "攒钱开始已经" }, en: { nav_home: "Home", nav_forum: "Forum", nav_ai: "AI Chat", nav_music: "Music", nav_games: "🎮 Games", nav_accounts: "Media", title_exp: "📜 Experience", title_hrt: "💊 HRT Record", title_forum: "💬 Forum", title_ai: "🤖 AI Companion", title_music: "🎵 Music Box", title_games: "🎮 Mini Games", title_accounts: "🔗 Media Accounts", btn_edit_profile: "✏️ Edit Profile", btn_submit_post: "Post", btn_owner_switch: "👑 Owner", btn_upload_music: "📁 Upload Music", btn_edit_accounts: "✏️ Edit Accounts", btn_dark_mode: "Toggle Dark", btn_close_settings: "Close", placeholder_post: "Write your mood...", placeholder_chat: "Chat with AI...", placeholder_gender_custom: "Custom Gender", send_btn: "Send", start_ai_btn: "🚀 Start AI", settings_title: "⚙️ Settings", playlist_title: "My Music Box", modal_title_profile: "✏️ Edit Profile", modal_title_accounts: "✏️ Edit Accounts", save: "Save", cancel: "Cancel", label_nickname: "Nickname", label_cn: "Chinese Name", label_jp: "Japanese Name", label_gender: "Gender", label_birth: "Birth Date", label_mbti: "MBTI", label_location: "Location", label_motto: "Motto", label_exp: "Experience", label_hrt: "HRT Record", label_bilibili: "Bilibili", label_twitter: "Twitter", label_google: "Google", label_other: "Other", label_brightness: "Brightness", label_contrast: "Contrast", label_saturate: "Saturation", label_blur: "Blur", label_radius: "Radius", label_font_size: "Font Size", label_line_height: "Line Height", ai_guest: "Guest", ai_owner: "Owner", stat_days: "Days Since Birth", stat_posts: "Posts", stat_songs: "Songs", stat_hrt: "HRT Started", stat_progynon: "Progynon Started", stat_followup: "Follow-up Done", stat_diagnosis: "Diagnosis Done", stat_work: "Work Started (Not Yet)", stat_saving: "Saving Started" }, jp: { nav_home: "ホーム", nav_forum: "フォーラム", nav_ai: "AIチャット", nav_music: "ミュージック", nav_games: "🎮 ゲーム", nav_accounts: "メディア", title_exp: "📜 経験", title_hrt: "💊 HRT記録", title_forum: "💬 フォーラム", title_ai: "🤖 AIパートナー", title_music: "🎵 ミュージック", title_games: "🎮 ミニゲーム", title_accounts: "🔗 メディアアカウント", btn_edit_profile: "✏️ 編集", btn_submit_post: "投稿", btn_owner_switch: "👑 オーナー", btn_upload_music: "📁 アップロード", btn_edit_accounts: "✏️ 編集", btn_dark_mode: "ダークモード", btn_close_settings: "閉じる", placeholder_post: "気持ちを書いて...", placeholder_chat: "AIとチャット...", placeholder_gender_custom: "性別", send_btn: "送信", start_ai_btn: "🚀 AI起動", settings_title: "⚙️ 設定", playlist_title: "マイミュージック", modal_title_profile: "✏️ 編集", modal_title_accounts: "✏️ 編集", save: "保存", cancel: "キャンセル", label_nickname: "ニックネーム", label_cn: "中国名", label_jp: "日本名", label_gender: "性別", label_birth: "生年月日", label_mbti: "MBTI", label_location: "所在地", label_motto: "モットー", label_exp: "経験", label_hrt: "HRT記録", label_bilibili: "ビリビリ", label_twitter: "Twitter", label_google: "Google", label_other: "その他", label_brightness: "明るさ", label_contrast: "コントラスト", label_saturate: "彩度", label_blur: "ぼかし", label_radius: "角", label_font_size: "文字", label_line_height: "行高", ai_guest: "ゲスト", ai_owner: "オーナー", stat_days: "誕生から", stat_posts: "投稿", stat_songs: "曲", stat_hrt: "HRT開始", stat_progynon: "プロギノン開始", stat_followup: "再診完了", stat_diagnosis: "初診診断完了", stat_work: "仕事開始(未就労)", stat_saving: "貯金開始" } };
 let currentPage = 'home', playMode = 'list-loop', currentSongIndex = -1, currentPlaylist = [], isSendingChat = false, isSaving = false, gomokuCanvas, gomokuCtx, gomokuPadding, gomokuGridSize, gomokuMyRole = null, gomokuState = {}, gomokuJoined = false, gomokuLastBoardStr = '', gomokuTimer = null, currentGame = 'gomoku';
-function initPage() { const today = new Date(); today.setHours(0,0,0,0); const calcDays = (str) => Math.floor((today - new Date(str.replace(/-/g, '/'))) / 86400000); document.getElementById('stat-days').innerText = calcDays('2009-10-30'); document.getElementById('stat-hrt').innerText = calcDays('2026-09-17'); document.getElementById('stat-progynon').innerText = calcDays('2026-09-15'); document.getElementById('stat-followup').innerText = calcDays('2026-08-21'); document.getElementById('stat-diagnosis').innerText = calcDays('2026-08-05'); document.getElementById('stat-work').innerText = calcDays('2026-09-14'); document.getElementById('stat-saving').innerText = calcDays('2026-08-29'); fetch('/stats/get?t=' + Date.now()).then(r=>r.json()).then(s=>{ document.getElementById('stat-posts').innerText = s.posts || 0; document.getElementById('stat-songs').innerText = s.songs || 0; }); const baseTime = new Date(1970, 0, 1); const records = hrtData.map(e => ({ time: new Date(baseTime.getTime() + e[0] * 3600000), dose: e[1], ester: e[2], route: e[3] })).filter(e => e.time >= new Date('2026-09-17')).sort((a,b) => b.time - a.time); let html = "<p style='font-size:0.8rem; color:var(--muted); margin-bottom:8px;'>📋 共 " + records.length + " 条真实记录（9月17日起）</p>"; records.forEach(e => { const tStr = (e.time.getMonth()+1).toString().padStart(2,'0') + '-' + e.time.getDate().toString().padStart(2,'0') + ' ' + e.time.getHours().toString().padStart(2,'0') + ':' + e.time.getMinutes().toString().padStart(2,'0'); const es = e.ester === 'EV' ? '雌二醇' : '色普龙'; const r = e.route === 'sublingual' ? '舌下' : '口服'; html += `<div style='display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,0.05);'><span style='color:var(--muted);'>${tStr}</span><span>${es} (${r})</span><span style='color:var(--accent); font-weight:bold;'>${e.dose} mg</span></div>`; }); document.getElementById('p-hrt').innerHTML = html; try { fetch('/avatar?t=' + Date.now()).then(res => { if (res.ok) res.blob().then(blob => document.getElementById('home-avatar-img').src = URL.createObjectURL(blob)); }); } catch(e) {} loadMusicList(); loadProfile(); updateLocalTime(); setInterval(updateLocalTime, 1000); setTimeout(() => moveNavSlider(currentPage), 100); }
+function initPage() { const today = new Date(); today.setHours(0,0,0,0); const calcDays = (str) => Math.floor((today - new Date(str.replace(/-/g, '/'))) / 86400000); document.getElementById('stat-days').innerText = calcDays('2009-10-30'); document.getElementById('stat-hrt').innerText = calcDays('2026-09-17'); document.getElementById('stat-progynon').innerText = calcDays('2026-09-15'); document.getElementById('stat-followup').innerText = calcDays('2026-08-21'); document.getElementById('stat-diagnosis').innerText = calcDays('2026-08-05'); document.getElementById('stat-work').innerText = calcDays('2026-09-14'); document.getElementById('stat-saving').innerText = calcDays('2026-08-29'); fetch('/stats/get?t=' + Date.now()).then(r=>r.json()).then(s=>{ document.getElementById('stat-posts').innerText = s.posts || 0; document.getElementById('stat-songs').innerText = s.songs || 0; }); const baseTime = new Date(1970, 0, 1); const records = hrtData.map(e => ({ time: new Date(baseTime.getTime() + e[0] * 3600000), dose: e[1], ester: e[2], route: e[3] })).filter(e => e.time >= new Date('2026-09-17')).sort((a,b) => b.time - a.time); let html = "<p style='font-size:0.8rem; color:var(--muted); margin-bottom:8px;'>📋 共 " + records.length + " 条真实记录（9月17日起）</p>"; records.forEach(e => { const tStr = (e.time.getMonth()+1).toString().padStart(2,'0') + '-' + e.time.getDate().toString().padStart(2,'0') + ' ' + e.time.getHours().toString().padStart(2,'0') + ':' + e.time.getMinutes().toString().padStart(2,'0'); const es = e.ester === 'EV' ? '雌二醇' : '色普龙'; const r = e.route === 'sublingual' ? '舌下' : '口服'; html += `<div style='display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,0.05);'><span style='color:var(--muted);'>${tStr}</span><span>${es} (${r})</span><span style='color:var(--accent); font-weight:bold;'>${e.dose} mg</span></div>`; }); document.getElementById('p-hrt').innerHTML = html; try { fetch('/avatar?t=' + Date.now()).then(res => { if (res.ok) res.blob().then(blob => document.getElementById('home-avatar-img').src = URL.createObjectURL(blob)); }); } catch(e) {} loadMusicList(); loadProfile(); updateLocalTime(); setInterval(updateLocalTime, 1000); setTimeout(() => moveNavSlider(currentPage), 100); loadSettings(); }
 function showToast(msg) { const toast = document.getElementById('toast'); toast.innerText = msg; toast.style.display = 'block'; setTimeout(() => { toast.style.display = 'none'; }, 2500); }
 function updateLocalTime() { const now = new Date(); document.getElementById('topLeftTime').textContent = now.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + ' ' + now.toLocaleTimeString('zh-CN', { hour12: false }); }
 function moveNavSlider(pageId) { const slider = document.getElementById('nav-slider'), btn = document.getElementById('nav-' + pageId), sc = document.getElementById('nav-scroll'); if (slider && btn && sc) { slider.style.width = btn.offsetWidth + 'px'; slider.style.left = btn.offsetLeft + 'px'; btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } }
@@ -1446,10 +1507,51 @@ function switchPage(pageId) {
     else if (pageId === 'music') pingUrl = '/music/list';
     else if (pageId === 'games') pingUrl = '/api/state';
     else if (pageId === 'accounts') pingUrl = '/profile/get';
-    fetch(pingUrl + '?t=' + Date.now() + '&from=' + pageId).catch(e => {}); document.querySelectorAll('.page').forEach(e => e.classList.remove('active')); document.querySelectorAll('.nav-bar button').forEach(e => e.classList.remove('active')); document.getElementById(pageId).classList.add('active'); document.getElementById('nav-' + pageId).classList.add('active'); currentPage = pageId; setTimeout(() => moveNavSlider(pageId), 10); if (pageId === 'music') loadMusicList(); if (pageId === 'forum') loadPosts();  if (pageId === 'ai') updateAiModeUI(); if (pageId === 'games') { if (!gomokuJoined) joinGomoku(); else if (typeof gomokuTimer === 'undefined' || !gomokuTimer) { gomokuTimer = setInterval(fetchGomokuState, 1000); fetchGomokuState(); } } else { if (typeof gomokuTimer !== 'undefined' && gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer = null; } } }
-function toggleDarkMode() { document.body.classList.toggle('dark'); }
-function toggleSettingsDrawer() { document.getElementById('settings-drawer').classList.toggle('open'); }
-function applySettings() { const b = document.getElementById('setting-brightness').value, c = document.getElementById('setting-contrast').value, s = document.getElementById('setting-saturate').value, bl = document.getElementById('setting-blur').value, r = document.getElementById('setting-radius').value, fs = document.getElementById('setting-font-size').value, lh = document.getElementById('setting-line-height').value; document.querySelector('.container').style.filter = `brightness(${b}) contrast(${c}) saturate(${s})`; document.documentElement.style.setProperty('--glass-blur', bl + 'px'); document.documentElement.style.setProperty('--radius', r + 'px'); document.documentElement.style.setProperty('--font-size', fs + 'px'); document.documentElement.style.setProperty('--line-height', lh); document.querySelectorAll('.section-card, .profile-card, .stat-box').forEach(el => { el.style.backdropFilter = `blur(${bl}px)`; el.style.webkitBackdropFilter = `blur(${bl}px)`; el.style.borderRadius = r + 'px'; }); document.body.style.fontSize = fs + 'px'; document.body.style.lineHeight = lh; }
+    fetch(pingUrl + '?t=' + Date.now() + '&from=' + pageId).catch(e => {}); document.querySelectorAll('.page').forEach(e => e.classList.remove('active')); document.querySelectorAll('.nav-bar button').forEach(e => e.classList.remove('active')); document.getElementById(pageId).classList.add('active'); document.getElementById('nav-' + pageId).classList.add('active'); currentPage = pageId; setTimeout(() => moveNavSlider(pageId), 10); if (pageId === 'music') loadMusicList(); if (pageId === 'forum') loadPosts();  if (pageId === 'ai') updateAiModeUI(); if (pageId === 'games') { if (gomokuMode === 'online') { if (!gomokuJoined) joinGomoku(); else if (!gomokuTimer) { gomokuTimer = setInterval(fetchGomokuState, 1000); fetchGomokuState(); } } else { resizeGomokuCanvas(); } } else { if (typeof gomokuTimer !== 'undefined' && gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer = null; } } }
+function toggleDarkMode() {
+ document.body.classList.toggle('dark');
+ const dark=document.body.classList.contains('dark');
+ const btn=document.getElementById('theme-toggle-btn');
+ if(btn){btn.textContent=dark?'☀️':'🌙';btn.title=dark?'切换日间模式':'切换夜间模式';}
+ try{localStorage.setItem('qmjy-theme',dark?'dark':'light');}catch(e){}
+}
+function toggleSettingsDrawer() { const drawer=document.getElementById('settings-drawer'); if(drawer) drawer.classList.toggle('open'); }
+function readSettingsValues(){
+ const ids=['brightness','contrast','saturate','blur','radius','font-size','line-height','scale','glass-opacity','resolution'];
+ const values={}; ids.forEach(id=>{const el=document.getElementById('setting-'+id);if(el)values[id]=el.value;});
+ const motion=document.getElementById('setting-reduced-motion'); values['reduced-motion']=!!(motion&&motion.checked); return values;
+}
+function applySettings(save=true) {
+ const v=readSettingsValues(), root=document.documentElement;
+ const set=(name,value)=>root.style.setProperty(name,value);
+ set('--glass-blur',v.blur+'px'); set('--glass-opacity',(Number(v['glass-opacity'])/100).toString());
+ set('--radius',v.radius+'px'); set('--font-size',v['font-size']+'px'); set('--line-height',v['line-height']);
+ set('--glass',document.body.classList.contains('dark')?'rgba(45,20,80,'+(Number(v['glass-opacity'])/100)+')':'rgba(255,255,255,'+(Number(v['glass-opacity'])/100)+')');
+ document.body.style.filter='brightness('+v.brightness+') contrast('+v.contrast+') saturate('+v.saturate+')';
+ document.body.style.fontSize=v['font-size']+'px'; document.body.style.lineHeight=v['line-height'];
+ root.style.setProperty('--desktop-content-width',v.resolution==='auto'?'1240px':v.resolution+'px');
+ root.style.setProperty('--desktop-ui-scale',Number(v.scale)/100);
+ document.body.classList.toggle('reduce-motion',v['reduced-motion']);
+ const outputs={'brightness':Math.round(Number(v.brightness)*100)+'%','contrast':Math.round(Number(v.contrast)*100)+'%','saturate':Math.round(Number(v.saturate)*100)+'%','blur':v.blur+'px','radius':v.radius+'px','font-size':v['font-size']+'px','line-height':v['line-height'],'scale':v.scale+'%','glass-opacity':v['glass-opacity']+'%'};
+ Object.keys(outputs).forEach(id=>{const el=document.getElementById('setting-'+id+'-value');if(el)el.textContent=outputs[id];});
+ if(save){try{localStorage.setItem('qmjy-site-settings',JSON.stringify(v));}catch(e){}}
+}
+function loadSettings(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('qmjy-site-settings')||'{}');
+  Object.keys(saved).forEach(key=>{const el=document.getElementById('setting-'+key);if(el&&el.type!=='checkbox')el.value=saved[key];else if(el&&el.type==='checkbox')el.checked=!!saved[key];});
+  if(localStorage.getItem('qmjy-theme')==='dark')document.body.classList.add('dark');
+ }catch(e){}
+ const btn=document.getElementById('theme-toggle-btn');if(btn){const dark=document.body.classList.contains('dark');btn.textContent=dark?'☀️':'🌙';btn.title=dark?'切换日间模式':'切换夜间模式';}
+ applySettings(false);
+}
+function resetSettings(){
+ const defaults={'brightness':'1','contrast':'1','saturate':'1','blur':'18','radius':'24','font-size':'16','line-height':'1.6','scale':'100','glass-opacity':'34','resolution':'1440'};
+ Object.keys(defaults).forEach(key=>{const el=document.getElementById('setting-'+key);if(el)el.value=defaults[key];});
+ const motion=document.getElementById('setting-reduced-motion');if(motion)motion.checked=false;
+ try{localStorage.removeItem('qmjy-site-settings');}catch(e){}
+ applySettings();showToast('已恢复默认设置');
+}
 async function toggleOwnerMode() {
     if (sessionStorage.getItem('is_owner') === 'true') {
         sessionStorage.removeItem('is_owner'); sessionStorage.removeItem('ai_owner_token');
@@ -1570,15 +1672,166 @@ function formatTime(s) { const m = Math.floor(s / 60), sec = Math.floor(s % 60);
 function playPrevious() { if (!currentPlaylist.length) return; let i = currentSongIndex - 1; if (i < 0) i = currentPlaylist.length - 1; playMusicByIndex(i); }
 function playNext() { if (!currentPlaylist.length) return; let i = currentSongIndex + 1; if (i >= currentPlaylist.length) i = 0; playMusicByIndex(i); }
 function togglePlayMode() { const b = document.getElementById('play-mode-btn'); if (playMode === 'list-loop') { playMode = 'single-loop'; b.innerText = '🔂'; } else if (playMode === 'single-loop') { playMode = 'sequential'; b.innerText = '➡️'; } else { playMode = 'list-loop'; b.innerText = '🔁'; } }
-function switchGame(g) { currentGame = g; document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active')); document.querySelectorAll('.game-switch button').forEach(e => e.classList.remove('active')); document.getElementById('game-' + g).classList.add('active'); document.getElementById('switch-' + g).classList.add('active'); if (g === 'gomoku' && !gomokuJoined) joinGomoku(); else if (g === 'minesweeper') initMinesweeper(); }
+function switchGame(g) { currentGame = g; document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active')); document.querySelectorAll('.game-switch button').forEach(e => e.classList.remove('active')); document.getElementById('game-' + g).classList.add('active'); document.getElementById('switch-' + g).classList.add('active'); if (g === 'gomoku' && gomokuMode === 'online' && !gomokuJoined) joinGomoku(); else if (g === 'gomoku' && gomokuMode !== 'online') resizeGomokuCanvas(); else if (g === 'minesweeper') initMinesweeper(); }
+let gomokuMode = 'none', gomokuInputBound = false;
+let localGomokuBoard = Array.from({length:15},()=>Array(15).fill(0));
+let localGomokuTurn = 1, localGomokuOver = false, gomokuAiLevel = 4, localGomokuBusy = false;
+function setGomokuMode(mode) {
+  if (!['online','local','ai'].includes(mode)) return;
+  gomokuMode = mode;
+  document.querySelectorAll('.gomoku-modes button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('gomoku-mode-'+mode).classList.add('active');
+  const online = mode === 'online';
+  document.getElementById('gomoku-mode-placeholder').style.display = 'none';
+  document.getElementById('gomokuCanvas').style.display = 'block';
+  document.getElementById('gomoku-online-info').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-status').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-match-controls').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-online-actions').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-local-controls').style.display = online ? 'none' : 'flex';
+  document.getElementById('gomoku-local-status').style.display = online ? 'none' : 'flex';
+  document.getElementById('gomoku-ai-level-label').style.display = mode === 'ai' ? 'inline' : 'none';
+  document.getElementById('gomoku-ai-level').style.display = mode === 'ai' ? 'inline-block' : 'none';
+  if (online) {
+    if (!gomokuJoined) joinGomoku();
+    else { if (!gomokuTimer) { gomokuTimer=setInterval(fetchGomokuState,1000); fetchGomokuState(); } }
+  } else {
+    if (gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer=null; }
+    resizeGomokuCanvas();
+    if (!gomokuInputBound) { gomokuCanvas.addEventListener('touchstart',handleGomokuInput,{passive:false}); gomokuCanvas.addEventListener('mousedown',handleGomokuInput); gomokuInputBound=true; }
+    resetLocalGomoku();
+  }
+}
+function setGomokuDifficulty(value) {
+  const n=Number(value);
+  if (Number.isInteger(n) && n>=1 && n<=4) gomokuAiLevel=n;
+}
+function resetLocalGomoku() {
+  localGomokuBoard=Array.from({length:15},()=>Array(15).fill(0));
+  localGomokuTurn=1; localGomokuOver=false; localGomokuBusy=false;
+  gomokuLastBoardStr='';
+  if (gomokuCanvas) drawGomokuBoard(localGomokuBoard);
+  const label=gomokuMode==='ai'?'你执黑棋，AI执白棋':'黑棋先手';
+  document.getElementById('gomoku-local-status').innerText=label;
+}
+function localGomokuWin(board,x,y,p) {
+  for (const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    let count=1;
+    for (const sign of [1,-1]) for(let i=1;i<5;i++) {
+      const nx=x+dx*i*sign, ny=y+dy*i*sign;
+      if(nx>=0&&nx<15&&ny>=0&&ny<15&&board[ny][nx]===p) count++; else break;
+    }
+    if(count>=5) return true;
+  }
+  return false;
+}
+function localGomokuPlace(x,y,p) {
+  if(localGomokuOver||localGomokuBoard[y][x]!==0) return false;
+  localGomokuBoard[y][x]=p;
+  drawGomokuBoard(localGomokuBoard);
+  if(localGomokuWin(localGomokuBoard,x,y,p)) {
+    localGomokuOver=true;
+    document.getElementById('gomoku-local-status').innerText=(gomokuMode==='ai'?(p===1?'你赢了！':'AI获胜！'):(p===1?'黑棋获胜！':'白棋获胜！'));
+    return true;
+  }
+  if(localGomokuBoard.every(row=>row.every(v=>v!==0))) {
+    localGomokuOver=true;
+    document.getElementById('gomoku-local-status').innerText='平局！';
+    return true;
+  }
+  localGomokuTurn=3-p;
+  document.getElementById('gomoku-local-status').innerText=gomokuMode==='ai'?(localGomokuTurn===1?'轮到你（黑棋）':'AI思考中…'):(localGomokuTurn===1?'轮到黑棋':'轮到白棋');
+  return false;
+}
+function localGomokuInput(x,y) {
+  if(localGomokuOver||localGomokuBusy) return;
+  if(gomokuMode==='ai'&&localGomokuTurn!==1) return;
+  const ended=localGomokuPlace(x,y,localGomokuTurn);
+  if(ended) return;
+  if(gomokuMode==='ai'&&localGomokuTurn===2) {
+    localGomokuBusy=true;
+    setTimeout(()=>{
+      const move=chooseGomokuAiMove(localGomokuBoard,gomokuAiLevel);
+      if(move&&!localGomokuOver) localGomokuPlace(move.x,move.y,2);
+      localGomokuBusy=false;
+    },180);
+  }
+}
+function gomokuLineScore(count, openEnds) {
+  if(count>=5) return 10000000;
+  const scores={4:openEnds===2?1000000:100000,3:openEnds===2?12000:1800,2:openEnds===2?500:80,1:openEnds===2?8:2};
+  return scores[count]||0;
+}
+function scoreGomokuPoint(board,x,y,p) {
+  let total=0;
+  for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    let count=1, open=0;
+    for(const sign of [1,-1]) {
+      for(let i=1;i<5;i++) {
+        const nx=x+dx*i*sign,ny=y+dy*i*sign;
+        if(nx<0||nx>=15||ny<0||ny>=15) break;
+        if(board[ny][nx]===p) count++;
+        else { if(board[ny][nx]===0) open++; break; }
+      }
+    }
+    total+=gomokuLineScore(count,open);
+  }
+  return total;
+}
+function chooseGomokuAiMove(board,level) {
+  const candidates=[];
+  for(let y=0;y<15;y++) for(let x=0;x<15;x++) if(board[y][x]===0) {
+    let near=false;
+    for(let dy=-2;dy<=2&&!near;dy++) for(let dx=-2;dx<=2;dx++) {
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&nx<15&&ny>=0&&ny<15&&board[ny][nx]!==0){near=true;break;}
+    }
+    if(near||board.every(row=>row.every(v=>v===0))) {
+      board[y][x]=2; const attack=scoreGomokuPoint(board,x,y,2); board[y][x]=0;
+      board[y][x]=1; const defense=scoreGomokuPoint(board,x,y,1); board[y][x]=0;
+      candidates.push({x,y,attack,defense,score:attack+defense*(level>=3?1.08:0.85)});
+    }
+  }
+  if(!candidates.length) return {x:7,y:7};
+  if(level===1) return candidates[Math.floor(Math.random()*candidates.length)];
+  if(level===2) {
+    const win=candidates.find(c=>c.attack>=10000000); if(win)return win;
+    const block=candidates.find(c=>c.defense>=10000000); if(block)return block;
+    candidates.sort((a,b)=>b.attack-a.attack);
+  } else {
+    candidates.sort((a,b)=>b.score-a.score);
+    if(level===3) return candidates[0];
+    const best=candidates.slice(0,Math.min(8,candidates.length));
+    best.sort((a,b)=>(b.attack+b.defense*1.18)-(a.attack+a.defense*1.18));
+    return best[0];
+  }
+  return candidates[0];
+}
 function resizeGomokuCanvas() { gomokuCanvas = document.getElementById('gomokuCanvas'); const w = Math.min(window.innerWidth * 0.9, 400); gomokuCanvas.width = w; gomokuCanvas.height = w; gomokuCtx = gomokuCanvas.getContext('2d'); gomokuPadding = w * 0.06; gomokuGridSize = (w - 2 * gomokuPadding) / 14; }
-async function joinGomoku() { if (gomokuJoined) return; gomokuJoined = true; resizeGomokuCanvas(); gomokuCanvas.addEventListener('touchstart', handleGomokuInput); gomokuCanvas.addEventListener('mousedown', handleGomokuInput); try { let cid = localStorage.getItem('gomo_client_id') || Math.random().toString(36).substring(2, 15); localStorage.setItem('gomo_client_id', cid); const d = await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: cid }) })).json(); gomokuMyRole = d.role; const roleName = gomokuMyRole === 'p1' ? '玩家1' : gomokuMyRole === 'p2' ? '玩家2' : '观战者'; document.getElementById('gomoku-role').innerText = roleName; if (gomokuMyRole === 'spectator') { document.getElementById('gomoku-undo').style.display = 'none'; document.getElementById('gomoku-draw').style.display = 'none'; } setInterval(fetchGomokuState, 1000); fetchGomokuState(); } catch(e) { document.getElementById('gomoku-status').innerText = '连接失败，请刷新'; } }
+async function joinGomoku() { if (gomokuJoined) return; gomokuJoined = true; resizeGomokuCanvas(); if (!gomokuInputBound) { gomokuCanvas.addEventListener('touchstart', handleGomokuInput, {passive:false}); gomokuCanvas.addEventListener('mousedown', handleGomokuInput); gomokuInputBound=true; } try { let cid = localStorage.getItem('gomo_client_id') || Math.random().toString(36).substring(2, 15); localStorage.setItem('gomo_client_id', cid); const d = await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: cid }) })).json(); gomokuMyRole = d.role; const roleName = gomokuMyRole === 'p1' ? '玩家1' : gomokuMyRole === 'p2' ? '玩家2' : '观战者'; document.getElementById('gomoku-role').innerText = roleName; if (gomokuMyRole === 'spectator') { document.getElementById('gomoku-undo').style.display = 'none'; document.getElementById('gomoku-draw').style.display = 'none'; } if (!gomokuTimer) gomokuTimer=setInterval(fetchGomokuState, 1000); fetchGomokuState(); } catch(e) { document.getElementById('gomoku-status').innerText = '连接失败，请刷新'; } }
 function gomokuReset() { if (confirm('确定要重置游戏吗？')) { fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({action: 'reset'}) }).then(() => showToast('游戏已重置，请重新开始！')); } }
 function fetchGomokuState() { if (typeof currentPage !== 'undefined' && currentPage !== 'games') return; fetch('/api/state').then(r=>r.json()).then(s => { gomokuState = s; updateGomokuUI(s); }).catch(e=>{}); }
 function updateGomokuUI(s) { const bs = JSON.stringify(s.board); if (bs !== gomokuLastBoardStr) { drawGomokuBoard(s.board); gomokuLastBoardStr = bs; } document.getElementById('gomoku-status').innerText = s.last_action_msg || '对弈中...'; const dot = document.getElementById('gomoku-turn-dot'); if (s.status === 'playing') { dot.className = 'piece-dot ' + (s.current_player === 1 ? 'black' : 'white'); document.getElementById('gomoku-timer').innerText = '⏱ ' + s.time_left + 's'; } else { document.getElementById('gomoku-timer').innerText = '⏱ --'; } document.getElementById('gomoku-match-btn').style.display = 'none'; document.getElementById('gomoku-play-btn').style.display = 'none'; if (gomokuMyRole !== 'spectator') { const assignedRole = s.roles ? s.roles[gomokuMyRole] : null; if (assignedRole) document.getElementById('gomoku-role').innerText = assignedRole === 'black' ? '黑棋' : '白棋'; const myTurn = (assignedRole === 'black' && s.current_player === 1) || (assignedRole === 'white' && s.current_player === 2); const u = document.getElementById('gomoku-undo'), d = document.getElementById('gomoku-draw'); if (assignedRole) { u.innerText = '悔棋 (' + (s.undo_left[assignedRole] || 0) + ')'; d.innerText = '求和 (' + (s.draw_left[assignedRole] || 0) + ')'; } u.disabled = !myTurn || s.status !== 'playing' || s.undo_left[assignedRole] <= 0 || s.pending_action !== null; d.disabled = !myTurn || s.status !== 'playing' || s.draw_left[assignedRole] <= 0 || s.pending_action !== null; if (s.status === 'ready_match') document.getElementById('gomoku-match-btn').style.display = 'inline-block'; else if (s.status === 'ready_play') document.getElementById('gomoku-play-btn').style.display = 'inline-block'; } if (s.pending_action && s.requester !== (gomokuMyRole === 'p1' ? 'black' : 'white') && gomokuMyRole !== 'spectator') { document.getElementById('confirm-title').innerText = s.pending_action === 'undo' ? '⚠️ 对方请求悔棋' : '🤝 对方请求和棋'; document.getElementById('confirm-overlay').style.display = 'flex'; } else { document.getElementById('confirm-overlay').style.display = 'none'; } }
 function drawGomokuBoard(board) { if (!gomokuCtx) return; const c = gomokuCanvas; gomokuCtx.clearRect(0, 0, c.width, c.height); const g = gomokuCtx.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, '#e0b184'); g.addColorStop(1, '#c28b5e'); gomokuCtx.fillStyle = g; gomokuCtx.fillRect(0, 0, c.width, c.height); gomokuCtx.strokeStyle = 'rgba(62,39,35,0.4)'; gomokuCtx.lineWidth = 1; for (let i = 0; i < 15; i++) { let p = gomokuPadding + i * gomokuGridSize; gomokuCtx.beginPath(); gomokuCtx.moveTo(gomokuPadding, p); gomokuCtx.lineTo(c.width - gomokuPadding, p); gomokuCtx.stroke(); gomokuCtx.beginPath(); gomokuCtx.moveTo(p, gomokuPadding); gomokuCtx.lineTo(p, c.height - gomokuPadding); gomokuCtx.stroke(); } [[3,3],[11,3],[3,11],[11,11],[7,7]].forEach(([x,y]) => { const px = gomokuPadding + x*gomokuGridSize, py = gomokuPadding + y*gomokuGridSize; gomokuCtx.beginPath(); gomokuCtx.arc(px, py, 4, 0, Math.PI*2); gomokuCtx.fillStyle = 'rgba(62,39,35,0.6)'; gomokuCtx.fill(); }); if (board) { for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (board[y][x] !== 0) drawGomokuPiece(x, y, board[y][x]); } }
 function drawGomokuPiece(x, y, p) { const px = gomokuPadding + x*gomokuGridSize, py = gomokuPadding + y*gomokuGridSize, r = gomokuGridSize * 0.42; gomokuCtx.beginPath(); gomokuCtx.arc(px, py, r, 0, Math.PI*2); const isB = p === 1; const g = gomokuCtx.createRadialGradient(px - r*0.4, py - r*0.4, r*0.1, px, py, r*1.2); if (isB) { g.addColorStop(0, '#666'); g.addColorStop(0.5, '#111'); g.addColorStop(1, '#000'); } else { g.addColorStop(0, '#fff'); g.addColorStop(0.6, '#e6e6e6'); g.addColorStop(1, '#aaa'); } gomokuCtx.fillStyle = g; gomokuCtx.fill(); }
-function handleGomokuInput(e) { e.preventDefault(); const role = gomokuState.roles ? gomokuState.roles[gomokuMyRole] : null; if (gomokuMyRole === 'spectator' || gomokuState.status !== 'playing' || gomokuState.pending_action !== null) return; let cx, cy; if (e.touches && e.touches.length > 0) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; } else { cx = e.clientX; cy = e.clientY; } const r = gomokuCanvas.getBoundingClientRect(), sx = gomokuCanvas.width / r.width, sy = gomokuCanvas.height / r.height; const gx = Math.round(((cx - r.left) * sx - gomokuPadding) / gomokuGridSize), gy = Math.round(((cy - r.top) * sy - gomokuPadding) / gomokuGridSize); if (gx < 0 || gx >= 15 || gy < 0 || gy >= 15) return; const tx = gomokuPadding + gx * gomokuGridSize, ty = gomokuPadding + gy * gomokuGridSize; if (Math.sqrt(Math.pow((cx - r.left)*sx - tx, 2) + Math.pow((cy - r.top)*sy - ty, 2)) > gomokuGridSize * 0.5) return; if (gomokuState.board[gy][gx] !== 0) return; const myTurn = (role === 'black' && gomokuState.current_player === 1) || (role === 'white' && gomokuState.current_player === 2); if (!myTurn) return; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action: 'place', x: gx, y: gy }) }); }
+function handleGomokuInput(e) {
+  e.preventDefault();
+  let cx,cy;
+  if(e.touches&&e.touches.length){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
+  else {cx=e.clientX;cy=e.clientY;}
+  const r=gomokuCanvas.getBoundingClientRect(),sx=gomokuCanvas.width/r.width,sy=gomokuCanvas.height/r.height;
+  const gx=Math.round(((cx-r.left)*sx-gomokuPadding)/gomokuGridSize),gy=Math.round(((cy-r.top)*sy-gomokuPadding)/gomokuGridSize);
+  if(gx<0||gx>=15||gy<0||gy>=15)return;
+  const tx=gomokuPadding+gx*gomokuGridSize,ty=gomokuPadding+gy*gomokuGridSize;
+  if(Math.hypot((cx-r.left)*sx-tx,(cy-r.top)*sy-ty)>gomokuGridSize*.5)return;
+  if(gomokuMode!=='online'){localGomokuInput(gx,gy);return;}
+  const role=gomokuState.roles?gomokuState.roles[gomokuMyRole]:null;
+  if(gomokuMyRole==='spectator'||gomokuState.status!=='playing'||gomokuState.pending_action!==null)return;
+  if(gomokuState.board[gy][gx]!==0)return;
+  const myTurn=(role==='black'&&gomokuState.current_player===1)||(role==='white'&&gomokuState.current_player===2);
+  if(!myTurn)return;
+  fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:gomokuMyRole,action:'place',x:gx,y:gy})});
+}
 function gomokuAction(action) { if (gomokuMyRole === 'spectator') return; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action }) }).then(res=>res.json()).then(data => { if (data.error) showToast(data.error); fetchGomokuState(); }); }
 function handleConfirm(agree) { document.getElementById('confirm-overlay').style.display = 'none'; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action: agree ? 'agree' : 'reject' }) }).then(res=>res.json()).then(data => { if (data.error) showToast(data.error); fetchGomokuState(); }); }
 const MS_DIFF = { easy: { rows: 9, cols: 9, mines: 10 }, medium: { rows: 16, cols: 16, mines: 40 }, hard: { rows: 16, cols: 30, mines: 99 }, hell: { rows: 20, cols: 20, mines: 120 } };
