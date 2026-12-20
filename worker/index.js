@@ -28,7 +28,7 @@ async function isAdmin(request, env) {
     if (header.alg !== "RS256" || !header.kid || claims.iss !== "https://" + domain) return false;
     if (!Array.isArray(claims.aud) || !claims.aud.includes(audience)) return false;
     if (!claims.email || String(claims.email).toLowerCase() !== expectedEmail) return false;
-    if (!Number.isFinite(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now + 30)) return false;
+    if (!Number.isFinite(claims.exp) || !Number.isFinite(claims.iat) || claims.iat > now + 30 || claims.exp <= now || (claims.nbf && claims.nbf > now + 30)) return false;
     if (accessJwksExpiresAt < Date.now() || !accessJwksCache) {
       const response = await fetch("https://" + domain + "/cdn-cgi/access/certs", { signal: AbortSignal.timeout(5000) });
       if (!response.ok) return false;
@@ -216,6 +216,7 @@ async function handle(request, env) {
   }
   if (path === "/api/join" && method === "POST") {
     try {
+      if (!(await checkRateLimit(env, request, "gomoku-join", 10, 600))) return bad("加入游戏过于频繁，请稍后重试。", 429);
       const data = await readJson(request, 4_000);
       const supplied = typeof data.session_token === "string" ? data.session_token : "";
       const token = supplied || newToken(), hash = await tokenHash(token);
@@ -231,7 +232,7 @@ async function handle(request, env) {
         return { changed: role !== "spectator", response: json({ role, status: state.status, ...(role === "spectator" ? {} : { session_token: token }) }) };
       });
       return response;
-    } catch (e) { return bad(e.message); }
+    } catch (e) { return e instanceof SyntaxError ? bad("请求格式无效") : bad("游戏服务暂不可用", 503); }
   }
   if (path === "/api/state" && method === "GET") {
     return updateGame(env, state => {
@@ -241,6 +242,7 @@ async function handle(request, env) {
   }
   if (path === "/api/action" && method === "POST") {
     try {
+      if (!(await checkRateLimit(env, request, "gomoku-action", 60, 60))) return bad("操作过于频繁，请稍后重试。", 429);
       const data = await readJson(request, 4_000);
       const token = typeof data.session_token === "string" ? data.session_token : "";
       if (!token || token.length > 128) return bad("玩家会话无效，请重新加入游戏。", 401);
@@ -251,7 +253,7 @@ async function handle(request, env) {
         const result = applyGomokuAction(state, role, data, Date.now());
         return { changed: result.changed, response: json(result.body, result.status || 200) };
       });
-    } catch (e) { return bad(e.message); }
+    } catch (e) { return e instanceof SyntaxError ? bad("请求格式无效") : bad("游戏服务暂不可用", 503); }
   }
   if (path.startsWith("/api/")) return bad("API 不存在", 404);
   return env.ASSETS.fetch(request);
