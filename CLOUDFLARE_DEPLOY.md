@@ -20,5 +20,7 @@
 ## 当前迁移边界
 - 已迁移：静态入口、资料读取/管理员写入、论坛读写、统计、R2 头像与音乐、DeepSeek 服务端代理。
 - 尚未迁移：五子棋完整多人状态机（当前 API 明确返回 503，不会伪装成功）；扫雷仍由浏览器本地运行。
-- 原始个人资料、论坛 JSON 和历史 API 密钥不得复制进 D1/R2。部署前先轮换曾提交过的 DeepSeek 密钥，并检查仓库可见性及 Git 历史。
-- 旧 Python 服务保留作本地开发路径；其 DeepSeek 密钥已改为从环境变量读取。
+- 原始个人资料、论坛 JSON 和 API 密钥不得复制进 D1/R2 或提交到 Git。
+- 旧 Python 服务保留作本地开发路径；其 DeepSeek 密钥已改为从环境变量 `DEEPSEEK_API_KEY` 读取。
+- 如果用户选择继续使用曾提交到 GitHub 的同一把 DeepSeek 密钥，技术上可以把该密钥填入本地 `.env` 或 Cloudflare Worker Secret；但该密钥曾暴露在仓库历史中，任何曾访问仓库历史的人都可能已复制，不能再视为机密。继续使用存在被盗用、额度消耗和账单风险。更安全的做法仍是撤销旧密钥并替换新密钥；本迁移不会擅自替用户撤销密钥。
+- 本地运行时复制 `.env.example` 为 `.env`，仅在 `.env` 中填写密钥；`.env` 已加入 `.gitignore`。Cloudflare 部署时，在 Worker 的 Settings → Variables and Secrets 中添加 `DEEPSEEK_API_KEY`，类型选择 Secret。不要把密钥发到聊天、提交到 Git，或写进前端 HTML/JavaScript。
