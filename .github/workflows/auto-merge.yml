@@ -1,0 +1,59 @@
+name: Auto Merge Passed Pull Requests
+
+on:
+  workflow_run:
+    workflows: ["Cloudflare Worker Tests"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge the exact tested pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const [owner, repo] = process.env.GITHUB_REPOSITORY.split("/");
+            const branch = run.head_branch;
+            if (!branch || branch === "main") {
+              core.info("Not a feature branch; skipping.");
+              return;
+            }
+
+            const { data: prs } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: "open",
+              head: owner + ":" + branch,
+              per_page: 100
+            });
+
+            const pr = prs.find(item =>
+              item.base.ref === "main" &&
+              item.head.sha === run.head_sha &&
+              !item.draft
+            );
+
+            if (!pr) {
+              core.info("No open, ready PR matching the exact tested commit; skipping.");
+              return;
+            }
+
+            await github.rest.pulls.merge({
+              owner,
+              repo,
+              pull_number: pr.number,
+              merge_method: "squash",
+              sha: run.head_sha
+            });
+            core.notice("Merged PR #" + pr.number + " after its test workflow passed.");
