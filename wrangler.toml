@@ -11,7 +11,7 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "qmjy-portal"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "927eba51-0711-4049-a76d-715818ec32da"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
