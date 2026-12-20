@@ -67,6 +67,15 @@ printf '%s' "$ADMIN_EMAIL" | wrangler secret put ADMIN_EMAIL
 printf '%s' "$ACCESS_TEAM_DOMAIN" | wrangler secret put ACCESS_TEAM_DOMAIN
 printf '%s' "$ACCESS_AUD" | wrangler secret put ACCESS_AUD
 
+read -r -s -p "设置新的管理员密码（至少 16 个字符，不会回显）: " ADMIN_PASSWORD
+echo
+if [[ ${#ADMIN_PASSWORD} -lt 16 ]]; then
+  echo "管理员密码至少需要 16 个字符。"
+  exit 1
+fi
+printf '%s' "$ADMIN_PASSWORD" | wrangler secret put ADMIN_PASSWORD
+unset ADMIN_PASSWORD
+
 read -r -s -p "设置新的主人模式密码（至少 16 个字符，不会回显）: " OWNER_MODE_PASSWORD
 echo
 if [[ ${#OWNER_MODE_PASSWORD} -lt 16 ]]; then
