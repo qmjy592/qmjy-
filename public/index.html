@@ -99,6 +99,12 @@ body.dark .playlist-item:hover { background: rgba(255,255,255,0.05); }
 .modal-btns .cancel { background: rgba(0,0,0,0.05); color: var(--text); }
 body.dark .modal-btns .cancel { background: rgba(255,255,255,0.1); }
 .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #F5A9B8, #d4a5ff); color: #fff; padding: 12px 24px; border-radius: 20px; font-weight: bold; z-index: 9999; display: none; box-shadow: 0 10px 30px rgba(245, 169, 184, 0.4); text-align: center; font-size: 0.9rem; }
+.gomoku-modes { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:4px 0 14px; }
+.gomoku-modes button { padding:9px 14px; border-radius:14px; border:1px solid var(--border); background:var(--glass); color:var(--text); font-weight:700; cursor:pointer; }
+.gomoku-modes button.active { background:linear-gradient(135deg,var(--blue),var(--accent)); color:#fff; border-color:transparent; }
+.gomoku-local-controls { display:none; width:100%; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.gomoku-local-controls select { width:auto; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--glass); color:var(--text); }
+.gomoku-local-controls .game-btn { margin:0; }
 .game-switch { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; }
 .game-switch button { padding: 8px 20px; border-radius: 15px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-weight: bold; }
 .game-switch button.active { background: linear-gradient(135deg, var(--blue), var(--accent)); color: #fff; border-color: transparent; }
@@ -1394,7 +1400,11 @@ body.dark #toast {
 <div id="forum" class="page"><div class="section-card"><h3 id="title-forum">💬 小论坛</h3><textarea id="post-content" rows="3" placeholder="写下你此刻的心情..."></textarea><button class="post-btn" onclick="submitPost()" id="btn-submit-post">发布帖子</button><div id="post-list" style="margin-top:20px;"></div></div></div>
 <div id="ai" class="page"><div class="section-card"><h3 id="title-ai">🤖 AI 伴侣</h3><div style="text-align:center; margin-bottom:15px;"><span id="ai-mode-label" style="font-size:0.85rem; font-weight:bold; color:var(--muted);">当前：访客模式</span><button onclick="toggleOwnerMode()" style="margin-left:10px; padding:6px 12px; border:none; border-radius:12px; background:var(--accent); color:#fff; cursor:pointer; font-weight:bold; font-size:0.8rem;" id="btn-owner-switch">👑 主人切换</button></div><div style="text-align:center; margin-bottom:15px;"><button onclick="startAI()" id="start-ai-btn" style="padding:10px 20px; border:none; border-radius:16px; background:linear-gradient(135deg, #5BCEFA, #4facfe); color:#fff; font-weight:bold; cursor:pointer;">🚀 一键启动AI大脑</button></div><div id="chat-box"></div><div class="chat-input-group"><input type="text" id="user-input" placeholder="和静语AI聊聊..." onkeydown="if(event.key==='Enter') sendChat()"><button onclick="sendChat()" id="send-btn" class="action-btn" style="width:auto; padding:0 20px;">发送</button></div></div></div>
 <div id="music" class="page"><div class="section-card"><h3 id="title-music">🎵 静语的音乐盒</h3><div style="text-align:center; margin-bottom:15px;"><input type="file" id="music-upload" accept=".mp3,.m4a,.wav,.ogg" multiple onchange="uploadMusic(event)" style="display:none;"><button onclick="requestMusicUpload()" class="action-btn" style="padding:10px 20px; font-size:0.9rem;" id="btn-upload-music">📁 上传本地音乐</button></div><div id="music-list"></div></div></div>
-<div id="games" class="page"><div class="section-card"><h3 id="title-games">🎮 小游戏</h3><div class="game-switch"><button id="switch-gomoku" class="active" onclick="switchGame('gomoku')">五子棋（联机）</button><button id="switch-minesweeper" onclick="switchGame('minesweeper')">扫雷（单机）</button></div><div class="game-box active" id="game-gomoku"><div class="game-info-row"><span>身份：<span id="gomoku-role">获取中...</span></span><span class="piece-dot black" id="gomoku-turn-dot"></span><span id="gomoku-timer">⏱ --</span></div><canvas id="gomokuCanvas" width="400" height="400"></canvas><div class="game-info-row" id="gomoku-status">正在连接服务器...</div><div id="gomoku-match-controls" style="margin-top:10px; display:flex; justify-content:center; gap:10px; width:100%;"><button class="game-btn" id="gomoku-match-btn" onclick="gomokuAction('ready_match')" style="display:none; background:#2ecc71;">✅ 开始游戏</button><button class="game-btn" id="gomoku-play-btn" onclick="gomokuAction('ready_play')" style="display:none; background:#e67e22;">🚀 准备就绪</button></div><div class="game-action-row"><button class="game-btn" id="gomoku-undo" onclick="gomokuAction('undo')">悔棋 (3)</button><button class="game-btn" id="gomoku-draw" onclick="gomokuAction('draw')">求和 (3)</button><button class="game-btn" onclick="gomokuReset()">🔄 重置游戏</button></div></div><div class="game-box" id="game-minesweeper"><div class="game-info-row"><span>💣 剩余：<span id="mine-count">0</span></span><select id="minesweeper-difficulty" onchange="changeDifficulty()" style="width:auto; padding:5px 10px;"><option value="easy">初级 9x9 10雷</option><option value="medium">中级 16x16 40雷</option><option value="hard">高级 16x30 99雷</option><option value="hell">地狱 20x20 120雷</option></select><span id="minesweeper-status">😊 游戏中</span></div><div style="overflow-x:auto; width:100%; padding:5px 0;"><div id="minesweeperBoard" style="display:grid; margin:0 auto;"></div></div><div><button class="game-btn" id="minesweeper-mode" onclick="toggleMineMode()">🚩 切换插旗</button><button class="game-btn" onclick="initMinesweeper()">🔄 重新开始</button></div></div></div><button id="hrt-more-btn" onclick="toggleHrt()">显示更多</button></div>
+<div id="games" class="page"><div class="section-card"><h3 id="title-games">🎮 小游戏</h3><div class="gomoku-modes" role="group" aria-label="五子棋模式">
+<button type="button" class="active" id="gomoku-mode-online" onclick="setGomokuMode('online')">🌐 联机对战</button>
+<button type="button" id="gomoku-mode-local" onclick="setGomokuMode('local')">👥 离线双人</button>
+<button type="button" id="gomoku-mode-ai" onclick="setGomokuMode('ai')">🤖 人机对战</button>
+</div><div class="game-switch"><button id="switch-gomoku" class="active" onclick="switchGame('gomoku')">五子棋（联机）</button><button id="switch-minesweeper" onclick="switchGame('minesweeper')">扫雷（单机）</button></div><div class="game-box active" id="game-gomoku"><div class="game-info-row" id="gomoku-online-info"><span>身份：<span id="gomoku-role">获取中...</span></span><span class="piece-dot black" id="gomoku-turn-dot"></span><span id="gomoku-timer">⏱ --</span></div><canvas id="gomokuCanvas" width="400" height="400"></canvas><div class="game-info-row" id="gomoku-status">正在连接服务器...</div><div id="gomoku-match-controls" style="margin-top:10px; display:flex; justify-content:center; gap:10px; width:100%;"><button class="game-btn" id="gomoku-match-btn" onclick="gomokuAction('ready_match')" style="display:none; background:#2ecc71;">✅ 开始游戏</button><button class="game-btn" id="gomoku-play-btn" onclick="gomokuAction('ready_play')" style="display:none; background:#e67e22;">🚀 准备就绪</button></div><div class="game-action-row" id="gomoku-online-actions"><button class="game-btn" id="gomoku-undo" onclick="gomokuAction('undo')">悔棋 (3)</button><button class="game-btn" id="gomoku-draw" onclick="gomokuAction('draw')">求和 (3)</button><button class="game-btn" onclick="gomokuReset()">🔄 重置游戏</button></div><div class="gomoku-local-controls" id="gomoku-local-controls"><label id="gomoku-ai-level-label" for="gomoku-ai-level">AI难度</label><select id="gomoku-ai-level" onchange="setGomokuDifficulty(this.value)"><option value="1">一级（入门）</option><option value="2">二级（普通）</option><option value="3">三级（困难）</option><option value="4" selected>顶级（最强）</option></select><button class="game-btn" onclick="resetLocalGomoku()">🔄 重新开始</button></div><div class="game-info-row" id="gomoku-local-status" style="display:none;">黑棋先手</div></div><div class="game-box" id="game-minesweeper"><div class="game-info-row"><span>💣 剩余：<span id="mine-count">0</span></span><select id="minesweeper-difficulty" onchange="changeDifficulty()" style="width:auto; padding:5px 10px;"><option value="easy">初级 9x9 10雷</option><option value="medium">中级 16x16 40雷</option><option value="hard">高级 16x30 99雷</option><option value="hell">地狱 20x20 120雷</option></select><span id="minesweeper-status">😊 游戏中</span></div><div style="overflow-x:auto; width:100%; padding:5px 0;"><div id="minesweeperBoard" style="display:grid; margin:0 auto;"></div></div><div><button class="game-btn" id="minesweeper-mode" onclick="toggleMineMode()">🚩 切换插旗</button><button class="game-btn" onclick="initMinesweeper()">🔄 重新开始</button></div></div></div><button id="hrt-more-btn" onclick="toggleHrt()">显示更多</button></div>
 <div id="accounts" class="page"><div class="section-card"><h3 id="title-accounts">🔗 我的媒体账号</h3><div id="social-links" class="social-grid"></div><button class="action-btn" style="margin-top:20px;" onclick="openAccountsModal()" id="btn-edit-accounts">✏️ 修改媒体账号</button></div></div>
 </div>
 <div class="player-bar hidden" id="player-bar" onclick="togglePlayerCollapse()">
@@ -1571,14 +1581,161 @@ function playPrevious() { if (!currentPlaylist.length) return; let i = currentSo
 function playNext() { if (!currentPlaylist.length) return; let i = currentSongIndex + 1; if (i >= currentPlaylist.length) i = 0; playMusicByIndex(i); }
 function togglePlayMode() { const b = document.getElementById('play-mode-btn'); if (playMode === 'list-loop') { playMode = 'single-loop'; b.innerText = '🔂'; } else if (playMode === 'single-loop') { playMode = 'sequential'; b.innerText = '➡️'; } else { playMode = 'list-loop'; b.innerText = '🔁'; } }
 function switchGame(g) { currentGame = g; document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active')); document.querySelectorAll('.game-switch button').forEach(e => e.classList.remove('active')); document.getElementById('game-' + g).classList.add('active'); document.getElementById('switch-' + g).classList.add('active'); if (g === 'gomoku' && !gomokuJoined) joinGomoku(); else if (g === 'minesweeper') initMinesweeper(); }
+let gomokuMode = 'online';
+let localGomokuBoard = Array.from({length:15},()=>Array(15).fill(0));
+let localGomokuTurn = 1, localGomokuOver = false, gomokuAiLevel = 4, localGomokuBusy = false;
+function setGomokuMode(mode) {
+  if (!['online','local','ai'].includes(mode)) return;
+  gomokuMode = mode;
+  document.querySelectorAll('.gomoku-modes button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('gomoku-mode-'+mode).classList.add('active');
+  const online = mode === 'online';
+  document.getElementById('gomoku-online-info').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-status').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-match-controls').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-online-actions').style.display = online ? 'flex' : 'none';
+  document.getElementById('gomoku-local-controls').style.display = online ? 'none' : 'flex';
+  document.getElementById('gomoku-local-status').style.display = online ? 'none' : 'flex';
+  document.getElementById('gomoku-ai-level-label').style.display = mode === 'ai' ? 'inline' : 'none';
+  document.getElementById('gomoku-ai-level').style.display = mode === 'ai' ? 'inline-block' : 'none';
+  if (online) {
+    if (!gomokuJoined) joinGomoku();
+    else { if (!gomokuTimer) { gomokuTimer=setInterval(fetchGomokuState,1000); fetchGomokuState(); } }
+  } else {
+    if (gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer=null; }
+    resetLocalGomoku();
+  }
+}
+function setGomokuDifficulty(value) {
+  const n=Number(value);
+  if (Number.isInteger(n) && n>=1 && n<=4) gomokuAiLevel=n;
+}
+function resetLocalGomoku() {
+  localGomokuBoard=Array.from({length:15},()=>Array(15).fill(0));
+  localGomokuTurn=1; localGomokuOver=false; localGomokuBusy=false;
+  gomokuLastBoardStr='';
+  if (gomokuCanvas) drawGomokuBoard(localGomokuBoard);
+  const label=gomokuMode==='ai'?'你执黑棋，AI执白棋':'黑棋先手';
+  document.getElementById('gomoku-local-status').innerText=label;
+}
+function localGomokuWin(board,x,y,p) {
+  for (const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    let count=1;
+    for (const sign of [1,-1]) for(let i=1;i<5;i++) {
+      const nx=x+dx*i*sign, ny=y+dy*i*sign;
+      if(nx>=0&&nx<15&&ny>=0&&ny<15&&board[ny][nx]===p) count++; else break;
+    }
+    if(count>=5) return true;
+  }
+  return false;
+}
+function localGomokuPlace(x,y,p) {
+  if(localGomokuOver||localGomokuBoard[y][x]!==0) return false;
+  localGomokuBoard[y][x]=p;
+  drawGomokuBoard(localGomokuBoard);
+  if(localGomokuWin(localGomokuBoard,x,y,p)) {
+    localGomokuOver=true;
+    document.getElementById('gomoku-local-status').innerText=(gomokuMode==='ai'?(p===1?'你赢了！':'AI获胜！'):(p===1?'黑棋获胜！':'白棋获胜！'));
+    return true;
+  }
+  if(localGomokuBoard.every(row=>row.every(v=>v!==0))) {
+    localGomokuOver=true;
+    document.getElementById('gomoku-local-status').innerText='平局！';
+    return true;
+  }
+  localGomokuTurn=3-p;
+  document.getElementById('gomoku-local-status').innerText=gomokuMode==='ai'?(localGomokuTurn===1?'轮到你（黑棋）':'AI思考中…'):(localGomokuTurn===1?'轮到黑棋':'轮到白棋');
+  return false;
+}
+function localGomokuInput(x,y) {
+  if(localGomokuOver||localGomokuBusy) return;
+  if(gomokuMode==='ai'&&localGomokuTurn!==1) return;
+  const ended=localGomokuPlace(x,y,localGomokuTurn);
+  if(ended) return;
+  if(gomokuMode==='ai'&&localGomokuTurn===2) {
+    localGomokuBusy=true;
+    setTimeout(()=>{
+      const move=chooseGomokuAiMove(localGomokuBoard,gomokuAiLevel);
+      if(move&&!localGomokuOver) localGomokuPlace(move.x,move.y,2);
+      localGomokuBusy=false;
+    },180);
+  }
+}
+function gomokuLineScore(count, openEnds) {
+  if(count>=5) return 10000000;
+  const scores={4:openEnds===2?1000000:100000,3:openEnds===2?12000:1800,2:openEnds===2?500:80,1:openEnds===2?8:2};
+  return scores[count]||0;
+}
+function scoreGomokuPoint(board,x,y,p) {
+  let total=0;
+  for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    let count=1, open=0;
+    for(const sign of [1,-1]) {
+      for(let i=1;i<5;i++) {
+        const nx=x+dx*i*sign,ny=y+dy*i*sign;
+        if(nx<0||nx>=15||ny<0||ny>=15) break;
+        if(board[ny][nx]===p) count++;
+        else { if(board[ny][nx]===0) open++; break; }
+      }
+    }
+    total+=gomokuLineScore(count,open);
+  }
+  return total;
+}
+function chooseGomokuAiMove(board,level) {
+  const candidates=[];
+  for(let y=0;y<15;y++) for(let x=0;x<15;x++) if(board[y][x]===0) {
+    let near=false;
+    for(let dy=-2;dy<=2&&!near;dy++) for(let dx=-2;dx<=2;dx++) {
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&nx<15&&ny>=0&&ny<15&&board[ny][nx]!==0){near=true;break;}
+    }
+    if(near||board.every(row=>row.every(v=>v===0))) {
+      board[y][x]=2; const attack=scoreGomokuPoint(board,x,y,2); board[y][x]=0;
+      board[y][x]=1; const defense=scoreGomokuPoint(board,x,y,1); board[y][x]=0;
+      candidates.push({x,y,attack,defense,score:attack+defense*(level>=3?1.08:0.85)});
+    }
+  }
+  if(!candidates.length) return {x:7,y:7};
+  if(level===1) return candidates[Math.floor(Math.random()*candidates.length)];
+  if(level===2) {
+    const win=candidates.find(c=>c.attack>=10000000); if(win)return win;
+    const block=candidates.find(c=>c.defense>=10000000); if(block)return block;
+    candidates.sort((a,b)=>b.attack-a.attack);
+  } else {
+    candidates.sort((a,b)=>b.score-a.score);
+    if(level===3) return candidates[0];
+    const best=candidates.slice(0,Math.min(8,candidates.length));
+    best.sort((a,b)=>(b.attack+b.defense*1.18)-(a.attack+a.defense*1.18));
+    return best[0];
+  }
+  return candidates[0];
+}
 function resizeGomokuCanvas() { gomokuCanvas = document.getElementById('gomokuCanvas'); const w = Math.min(window.innerWidth * 0.9, 400); gomokuCanvas.width = w; gomokuCanvas.height = w; gomokuCtx = gomokuCanvas.getContext('2d'); gomokuPadding = w * 0.06; gomokuGridSize = (w - 2 * gomokuPadding) / 14; }
-async function joinGomoku() { if (gomokuJoined) return; gomokuJoined = true; resizeGomokuCanvas(); gomokuCanvas.addEventListener('touchstart', handleGomokuInput); gomokuCanvas.addEventListener('mousedown', handleGomokuInput); try { let cid = localStorage.getItem('gomo_client_id') || Math.random().toString(36).substring(2, 15); localStorage.setItem('gomo_client_id', cid); const d = await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: cid }) })).json(); gomokuMyRole = d.role; const roleName = gomokuMyRole === 'p1' ? '玩家1' : gomokuMyRole === 'p2' ? '玩家2' : '观战者'; document.getElementById('gomoku-role').innerText = roleName; if (gomokuMyRole === 'spectator') { document.getElementById('gomoku-undo').style.display = 'none'; document.getElementById('gomoku-draw').style.display = 'none'; } setInterval(fetchGomokuState, 1000); fetchGomokuState(); } catch(e) { document.getElementById('gomoku-status').innerText = '连接失败，请刷新'; } }
+async function joinGomoku() { if (gomokuJoined) return; gomokuJoined = true; resizeGomokuCanvas(); gomokuCanvas.addEventListener('touchstart', handleGomokuInput); gomokuCanvas.addEventListener('mousedown', handleGomokuInput); try { let cid = localStorage.getItem('gomo_client_id') || Math.random().toString(36).substring(2, 15); localStorage.setItem('gomo_client_id', cid); const d = await (await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: cid }) })).json(); gomokuMyRole = d.role; const roleName = gomokuMyRole === 'p1' ? '玩家1' : gomokuMyRole === 'p2' ? '玩家2' : '观战者'; document.getElementById('gomoku-role').innerText = roleName; if (gomokuMyRole === 'spectator') { document.getElementById('gomoku-undo').style.display = 'none'; document.getElementById('gomoku-draw').style.display = 'none'; } if (!gomokuTimer) gomokuTimer=setInterval(fetchGomokuState, 1000); fetchGomokuState(); } catch(e) { document.getElementById('gomoku-status').innerText = '连接失败，请刷新'; } }
 function gomokuReset() { if (confirm('确定要重置游戏吗？')) { fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({action: 'reset'}) }).then(() => showToast('游戏已重置，请重新开始！')); } }
 function fetchGomokuState() { if (typeof currentPage !== 'undefined' && currentPage !== 'games') return; fetch('/api/state').then(r=>r.json()).then(s => { gomokuState = s; updateGomokuUI(s); }).catch(e=>{}); }
 function updateGomokuUI(s) { const bs = JSON.stringify(s.board); if (bs !== gomokuLastBoardStr) { drawGomokuBoard(s.board); gomokuLastBoardStr = bs; } document.getElementById('gomoku-status').innerText = s.last_action_msg || '对弈中...'; const dot = document.getElementById('gomoku-turn-dot'); if (s.status === 'playing') { dot.className = 'piece-dot ' + (s.current_player === 1 ? 'black' : 'white'); document.getElementById('gomoku-timer').innerText = '⏱ ' + s.time_left + 's'; } else { document.getElementById('gomoku-timer').innerText = '⏱ --'; } document.getElementById('gomoku-match-btn').style.display = 'none'; document.getElementById('gomoku-play-btn').style.display = 'none'; if (gomokuMyRole !== 'spectator') { const assignedRole = s.roles ? s.roles[gomokuMyRole] : null; if (assignedRole) document.getElementById('gomoku-role').innerText = assignedRole === 'black' ? '黑棋' : '白棋'; const myTurn = (assignedRole === 'black' && s.current_player === 1) || (assignedRole === 'white' && s.current_player === 2); const u = document.getElementById('gomoku-undo'), d = document.getElementById('gomoku-draw'); if (assignedRole) { u.innerText = '悔棋 (' + (s.undo_left[assignedRole] || 0) + ')'; d.innerText = '求和 (' + (s.draw_left[assignedRole] || 0) + ')'; } u.disabled = !myTurn || s.status !== 'playing' || s.undo_left[assignedRole] <= 0 || s.pending_action !== null; d.disabled = !myTurn || s.status !== 'playing' || s.draw_left[assignedRole] <= 0 || s.pending_action !== null; if (s.status === 'ready_match') document.getElementById('gomoku-match-btn').style.display = 'inline-block'; else if (s.status === 'ready_play') document.getElementById('gomoku-play-btn').style.display = 'inline-block'; } if (s.pending_action && s.requester !== (gomokuMyRole === 'p1' ? 'black' : 'white') && gomokuMyRole !== 'spectator') { document.getElementById('confirm-title').innerText = s.pending_action === 'undo' ? '⚠️ 对方请求悔棋' : '🤝 对方请求和棋'; document.getElementById('confirm-overlay').style.display = 'flex'; } else { document.getElementById('confirm-overlay').style.display = 'none'; } }
 function drawGomokuBoard(board) { if (!gomokuCtx) return; const c = gomokuCanvas; gomokuCtx.clearRect(0, 0, c.width, c.height); const g = gomokuCtx.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, '#e0b184'); g.addColorStop(1, '#c28b5e'); gomokuCtx.fillStyle = g; gomokuCtx.fillRect(0, 0, c.width, c.height); gomokuCtx.strokeStyle = 'rgba(62,39,35,0.4)'; gomokuCtx.lineWidth = 1; for (let i = 0; i < 15; i++) { let p = gomokuPadding + i * gomokuGridSize; gomokuCtx.beginPath(); gomokuCtx.moveTo(gomokuPadding, p); gomokuCtx.lineTo(c.width - gomokuPadding, p); gomokuCtx.stroke(); gomokuCtx.beginPath(); gomokuCtx.moveTo(p, gomokuPadding); gomokuCtx.lineTo(p, c.height - gomokuPadding); gomokuCtx.stroke(); } [[3,3],[11,3],[3,11],[11,11],[7,7]].forEach(([x,y]) => { const px = gomokuPadding + x*gomokuGridSize, py = gomokuPadding + y*gomokuGridSize; gomokuCtx.beginPath(); gomokuCtx.arc(px, py, 4, 0, Math.PI*2); gomokuCtx.fillStyle = 'rgba(62,39,35,0.6)'; gomokuCtx.fill(); }); if (board) { for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (board[y][x] !== 0) drawGomokuPiece(x, y, board[y][x]); } }
 function drawGomokuPiece(x, y, p) { const px = gomokuPadding + x*gomokuGridSize, py = gomokuPadding + y*gomokuGridSize, r = gomokuGridSize * 0.42; gomokuCtx.beginPath(); gomokuCtx.arc(px, py, r, 0, Math.PI*2); const isB = p === 1; const g = gomokuCtx.createRadialGradient(px - r*0.4, py - r*0.4, r*0.1, px, py, r*1.2); if (isB) { g.addColorStop(0, '#666'); g.addColorStop(0.5, '#111'); g.addColorStop(1, '#000'); } else { g.addColorStop(0, '#fff'); g.addColorStop(0.6, '#e6e6e6'); g.addColorStop(1, '#aaa'); } gomokuCtx.fillStyle = g; gomokuCtx.fill(); }
-function handleGomokuInput(e) { e.preventDefault(); const role = gomokuState.roles ? gomokuState.roles[gomokuMyRole] : null; if (gomokuMyRole === 'spectator' || gomokuState.status !== 'playing' || gomokuState.pending_action !== null) return; let cx, cy; if (e.touches && e.touches.length > 0) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; } else { cx = e.clientX; cy = e.clientY; } const r = gomokuCanvas.getBoundingClientRect(), sx = gomokuCanvas.width / r.width, sy = gomokuCanvas.height / r.height; const gx = Math.round(((cx - r.left) * sx - gomokuPadding) / gomokuGridSize), gy = Math.round(((cy - r.top) * sy - gomokuPadding) / gomokuGridSize); if (gx < 0 || gx >= 15 || gy < 0 || gy >= 15) return; const tx = gomokuPadding + gx * gomokuGridSize, ty = gomokuPadding + gy * gomokuGridSize; if (Math.sqrt(Math.pow((cx - r.left)*sx - tx, 2) + Math.pow((cy - r.top)*sy - ty, 2)) > gomokuGridSize * 0.5) return; if (gomokuState.board[gy][gx] !== 0) return; const myTurn = (role === 'black' && gomokuState.current_player === 1) || (role === 'white' && gomokuState.current_player === 2); if (!myTurn) return; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action: 'place', x: gx, y: gy }) }); }
+function handleGomokuInput(e) {
+  e.preventDefault();
+  let cx,cy;
+  if(e.touches&&e.touches.length){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
+  else {cx=e.clientX;cy=e.clientY;}
+  const r=gomokuCanvas.getBoundingClientRect(),sx=gomokuCanvas.width/r.width,sy=gomokuCanvas.height/r.height;
+  const gx=Math.round(((cx-r.left)*sx-gomokuPadding)/gomokuGridSize),gy=Math.round(((cy-r.top)*sy-gomokuPadding)/gomokuGridSize);
+  if(gx<0||gx>=15||gy<0||gy>=15)return;
+  const tx=gomokuPadding+gx*gomokuGridSize,ty=gomokuPadding+gy*gomokuGridSize;
+  if(Math.hypot((cx-r.left)*sx-tx,(cy-r.top)*sy-ty)>gomokuGridSize*.5)return;
+  if(gomokuMode!=='online'){localGomokuInput(gx,gy);return;}
+  const role=gomokuState.roles?gomokuState.roles[gomokuMyRole]:null;
+  if(gomokuMyRole==='spectator'||gomokuState.status!=='playing'||gomokuState.pending_action!==null)return;
+  if(gomokuState.board[gy][gx]!==0)return;
+  const myTurn=(role==='black'&&gomokuState.current_player===1)||(role==='white'&&gomokuState.current_player===2);
+  if(!myTurn)return;
+  fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:gomokuMyRole,action:'place',x:gx,y:gy})});
+}
 function gomokuAction(action) { if (gomokuMyRole === 'spectator') return; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action }) }).then(res=>res.json()).then(data => { if (data.error) showToast(data.error); fetchGomokuState(); }); }
 function handleConfirm(agree) { document.getElementById('confirm-overlay').style.display = 'none'; fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: gomokuMyRole, action: agree ? 'agree' : 'reject' }) }).then(res=>res.json()).then(data => { if (data.error) showToast(data.error); fetchGomokuState(); }); }
 const MS_DIFF = { easy: { rows: 9, cols: 9, mines: 10 }, medium: { rows: 16, cols: 16, mines: 40 }, hard: { rows: 16, cols: 30, mines: 99 }, hell: { rows: 20, cols: 20, mines: 120 } };
