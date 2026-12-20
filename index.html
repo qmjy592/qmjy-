@@ -1242,6 +1242,34 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="DESKTOP_LOWER_PANELS_WIDTH_TUNE_20261220">
+/* Give the three lower dashboard panels more usable width; mobile layout is untouched. */
+@media (min-width: 769px) {
+  :root {
+    --desk-edge: clamp(10px, 1.05vw, 18px);
+    --desk-gap: clamp(10px, 0.9vw, 13px);
+  }
+  .container {
+    width: calc(100% - (var(--desk-edge) * 2)) !important;
+    max-width: 1900px !important;
+  }
+  #home.active {
+    grid-template-columns:
+      minmax(0, 1.08fr)
+      minmax(0, 1.18fr)
+      minmax(0, 1.08fr) !important;
+    column-gap: var(--desk-gap) !important;
+  }
+  #home > .section-card {
+    padding: clamp(12px, 1.1vw, 18px) !important;
+  }
+  #home-social-container {
+    padding: clamp(12px, 1.1vw, 18px) !important;
+  }
+}
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
