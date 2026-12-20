@@ -24,3 +24,11 @@ test("local Python backend allows the opponent to answer a pending game request"
   assert.ok(pending > 0 && turn > pending);
   assert.ok(source.includes('GOMOKU["last_move"] = None'));
 });
+
+test("local AI owner mode reads its password from the server environment", async () => {
+  const source = await readFile(new URL("../my_ultimate_portal.py", import.meta.url), "utf8");
+  assert.ok(source.includes('OWNER_MODE_PASSWORD = os.environ.get("OWNER_MODE_PASSWORD", "")'));
+  assert.ok(source.includes("secrets.compare_digest(password, OWNER_MODE_PASSWORD)"));
+  assert.ok(source.includes('data.get("owner_token", "")'));
+  assert.ok(!source.includes("data.get('isOwner'"));
+});
