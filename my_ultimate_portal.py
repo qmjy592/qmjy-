@@ -8,8 +8,11 @@ AVATAR_FILE = os.path.join(BASE_DIR, "avatar.png")
 MUSIC_DIR = os.path.join(BASE_DIR, "music")
 CLOUD_API_URL = "https://api.deepseek.com/chat/completions"
 CLOUD_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+OWNER_MODE_PASSWORD = os.environ.get("OWNER_MODE_PASSWORD", "")
 CLOUD_MODEL_NAME = "deepseek-chat"
 CHAT_SEMAPHORE = threading.Semaphore(1)
+AI_OWNER_SESSIONS = {}
+AI_OWNER_LOCK = threading.Lock()
 GOMOKU = {
     "board": [[0]*15 for _ in range(15)],
     "current_player": 0, "status": "waiting", "winner": None,
@@ -163,6 +166,18 @@ class AI(BaseHTTPRequestHandler):
                 with open(os.path.join(cat_dir, safe_name), 'wb') as f: f.write(base64.b64decode(data['data'].split(',')[1]))
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
+        elif self.path == '/ai/owner-login':
+            if not OWNER_MODE_PASSWORD: return self.send_json({"error": "主人模式尚未配置。"}, 503)
+            try:
+                data = json.loads(raw)
+                password = data.get("password", "") if isinstance(data, dict) else ""
+                if not isinstance(password, str) or not secrets.compare_digest(password, OWNER_MODE_PASSWORD):
+                    return self.send_json({"error": "密码错误。"}, 401)
+                token = secrets.token_urlsafe(32)
+                expires_at = int(time.time()) + 43200
+                with AI_OWNER_LOCK: AI_OWNER_SESSIONS[token] = expires_at
+                self.send_json({"status": "ok", "owner_token": token, "expires_at": expires_at})
+            except Exception: self.send_json({"error": "主人模式登录请求无效"}, 400)
         elif self.path == '/ai/start':
             if CLOUD_API_KEY: self.send_json({"status": "cloud_ready"})
             else: self.send_json({"status": "unavailable", "message": "AI 服务尚未配置。"}, 503)
@@ -276,11 +291,16 @@ class AI(BaseHTTPRequestHandler):
                 self.send_response(500); self.send_header('Content-Type', 'application/json'); self.end_headers()
                 self.wfile.write(json.dumps({"error": f"后端异常: {str(e)}"}).encode())
         elif self.path == '/chat':
-            data = json.loads(raw); is_owner = data.get('isOwner', False)
+            data = json.loads(raw)
+            owner_token = data.get("owner_token", "") if isinstance(data, dict) else ""
+            with AI_OWNER_LOCK:
+                expires_at = AI_OWNER_SESSIONS.get(owner_token, 0)
+                is_owner = bool(owner_token and expires_at > time.time())
+                if owner_token and not is_owner: AI_OWNER_SESSIONS.pop(owner_token, None)
             if not CHAT_SEMAPHORE.acquire(timeout=5): return self.send_json({"reply": "AI 正在被别人占用，请稍后再试~"})
             try:
-                prompt_text = "你是芊茗静语的专属AI伙伴。芊茗静语是一个跨性别女性。你说话要温柔、真诚、可爱，一定要记得她的名字，让她感到温暖和陪伴。请用简短的话回答，不要废话。" if is_owner else "你是一个客观、中立的通用AI助手。请保持礼貌、专业、简洁地回答问题。"
-                payload = {"model": CLOUD_MODEL_NAME, "messages": [{"role": "user", "content": prompt_text + "\n用户：" + data['message']}], "temperature": 0.7, "max_tokens": 256}
+                prompt_text = "你是站点主人的专属 AI 伙伴。请保持温柔、真诚、简洁；只依据本轮对话中提供的信息回答，不要声称拥有未提供的长期记忆。" if is_owner else "你是一个客观、中立的通用 AI 助手。请保持礼貌、专业、简洁地回答问题。"
+                payload = {"model": CLOUD_MODEL_NAME, "messages": [{"role": "system", "content": prompt_text}, {"role": "user", "content": data.get('message', '')}], "temperature": 0.7, "max_tokens": 256}
                 headers = {"Content-Type": "application/json", "Authorization": f"Bearer {CLOUD_API_KEY}"}
                 r = requests.post(CLOUD_API_URL, headers=headers, json=payload, timeout=60).json()
                 reply = r['choices'][0]['message']['content']
