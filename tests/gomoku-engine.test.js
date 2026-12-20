@@ -92,7 +92,7 @@ test("root and Cloudflare page entries both use server-side admin and owner sess
   assert.ok(root.includes("public/bg.png"));
   assert.equal(root.includes("localStorage.getItem('is_owner'"), false);
   assert.equal(root.includes("prompt(\"请输入修改密码：\") ==="), false);
-  const scripts = [...root.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...root.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   for (const source of scripts) assert.doesNotThrow(() => new Function(source));
 });
