@@ -9,6 +9,7 @@ class FakeStatement {
     if (this.sql.startsWith("SELECT state, version FROM gomoku_state")) return this.db.game;
     if (this.sql.startsWith("SELECT count FROM rate_limits")) return { count:this.db.limits.get(this.args[0])?.count || 0 };
     if (this.sql.startsWith("SELECT expires_at FROM ai_owner_sessions")) return this.db.ownerSessions.has(this.args[0]) ? { expires_at:this.db.ownerSessions.get(this.args[0]) } : null;
+    if (this.sql.startsWith("SELECT expires_at FROM admin_sessions")) return this.db.adminSessions.has(this.args[0]) ? { expires_at:this.db.adminSessions.get(this.args[0]) } : null;
     return null;
   }
   async run() {
@@ -18,6 +19,17 @@ class FakeStatement {
       this.db.limits.set(key,old && old.windowStart===windowStart
         ? {windowStart,count:old.count+1}
         : {windowStart,count:1});
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("DELETE FROM admin_sessions")) {
+      if (this.sql.includes("expires_at<=")) {
+        const now=this.args[0];
+        for (const [key,expiry] of this.db.adminSessions) if (expiry<=now) this.db.adminSessions.delete(key);
+      } else this.db.adminSessions.delete(this.args[0]);
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("INSERT INTO admin_sessions")) {
+      this.db.adminSessions.set(this.args[0],this.args[1]);
       return {meta:{changes:1}};
     }
     if (this.sql.startsWith("DELETE FROM ai_owner_sessions")) {
@@ -47,7 +59,7 @@ class FakeStatement {
   }
 }
 class FakeD1 {
-  constructor(){this.game=null;this.limits=new Map();this.ownerSessions=new Map();}
+  constructor(){this.game=null;this.limits=new Map();this.ownerSessions=new Map();this.adminSessions=new Map();}
   prepare(sql){return new FakeStatement(this,sql);}
 }
 const env={DB:new FakeD1()};
@@ -112,4 +124,19 @@ test("AI owner login stores only a hash of a random expiring session token",asyn
   assert.equal(ownerEnv.DB.ownerSessions.size,1);
   assert.equal(ownerEnv.DB.ownerSessions.has(data.owner_token),false);
   assert.ok([...ownerEnv.DB.ownerSessions.values()][0]>Math.floor(Date.now()/1000));
+});
+
+test("admin login stores a hashed expiring session and /admin/check accepts its token",async()=>{
+  const adminEnv={DB:new FakeD1(),ADMIN_PASSWORD:"test-admin-passphrase-long-enough"};
+  const login=await worker.fetch(request("/admin/login",{password:adminEnv.ADMIN_PASSWORD}),adminEnv);
+  assert.equal(login.status,200);
+  const data=await login.json();
+  assert.equal(data.status,"ok");
+  assert.equal(adminEnv.DB.adminSessions.size,1);
+  assert.equal(adminEnv.DB.adminSessions.has(data.admin_token),false);
+  const check=await worker.fetch(new Request("https://portal.example/admin/check",{
+    headers:{"X-Admin-Token":data.admin_token}
+  }),adminEnv);
+  assert.equal(check.status,200);
+  assert.equal((await check.json()).status,"ok");
 });
