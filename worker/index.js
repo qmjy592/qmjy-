@@ -239,7 +239,6 @@ async function handle(request, env) {
       if (!match) return bad("音频数据格式无效");
       const bytes = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0));
       if (bytes.byteLength > 10_000_000) return bad("单个音乐文件不能超过 10 MB");
-      await env.MEDIA.put("music/" + category + "/" + name, bytes);
       return json({ error: "当前免费部署不提供在线音乐上传；请通过 GitHub 更新 music/ 目录。" }, 501);
     } catch (e) { return bad(e.message); }
   }
