@@ -23,6 +23,7 @@ jobs:
       - name: Check Worker and browser module syntax
         run: |
           node --check worker/index.js
+          node --check worker/gomoku.js
           node --check public/gomoku-engine.js
           node --check public/gomoku-local.js
       - name: Run Worker smoke tests
@@ -31,6 +32,7 @@ jobs:
         run: |
           test -s wrangler.toml
           test -s migrations/0001_initial.sql
+          test -s migrations/0002_gomoku_version.sql
           test -s public/index.html
           grep -q 'DEEPSEEK_API_KEY' worker/index.js
           ! grep -Eq 'sk-[A-Za-z0-9]{20,}' my_ultimate_portal.py
