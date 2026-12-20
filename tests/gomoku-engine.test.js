@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createBoard, placeMove, chooseAiMove } from "../public/gomoku-engine.js";
+
+test("a legal black move always hands the turn to white", () => {
+  const board = createBoard();
+  const result = placeMove(board, 7, 7, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.board[7][7], 1);
+  assert.equal(result.nextPlayer, 2);
+  assert.equal(board[7][7], 0, "input board remains unchanged");
+});
+
+test("occupied intersections reject a second move", () => {
+  const board = createBoard();
+  const first = placeMove(board, 7, 7, 1);
+  const second = placeMove(first.board, 7, 7, 2);
+  assert.equal(second.ok, false);
+});
+
+test("five connected stones win horizontally", () => {
+  const board = createBoard();
+  for (let x = 3; x < 7; x++) board[7][x] = 1;
+  const result = placeMove(board, 7, 7, 1);
+  assert.equal(result.winner, 1);
+  assert.equal(result.nextPlayer, 0);
+});
+
+test("AI takes an immediate winning move", () => {
+  const board = createBoard();
+  for (let x = 4; x < 8; x++) board[7][x] = 2;
+  const move = chooseAiMove(board, 3);
+  assert.deepEqual(move, { x: 8, y: 7, score: move.score });
+  const result = placeMove(board, move.x, move.y, 2);
+  assert.equal(result.winner, 2);
+});
+
+test("AI blocks an immediate opponent win", () => {
+  const board = createBoard();
+  for (let x = 4; x < 8; x++) board[7][x] = 1;
+  const move = chooseAiMove(board, 3);
+  assert.equal(move.x, 8);
+  assert.equal(move.y, 7);
+  const result = placeMove(board, move.x, move.y, 2);
+  assert.equal(result.winner, 0);
+});
