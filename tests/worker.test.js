@@ -58,3 +58,12 @@ test("AI readiness does not claim success when the server secret is absent", asy
   assert.equal(response.status, 503);
   assert.equal((await response.json()).status, "unavailable");
 });
+
+test("AI owner mode is disabled when no server-side password secret is configured", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/ai/owner-login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "any-input" })
+  }), env);
+  assert.equal(response.status, 503);
+});
