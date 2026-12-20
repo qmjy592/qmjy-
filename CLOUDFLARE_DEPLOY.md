@@ -25,6 +25,7 @@ Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`�
 
 在 Cloudflare Zero Trust 中创建 Access Application，并保护 Worker 管理写入路由：
 
+- `/admin/check`
 - `/profile/update`
 - `/upload_avatar`
 - `/music/upload`
