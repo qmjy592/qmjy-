@@ -32,3 +32,11 @@ test("local AI owner mode reads its password from the server environment", async
   assert.ok(source.includes('data.get("owner_token", "")'));
   assert.ok(!source.includes("data.get('isOwner'"));
 });
+
+test("local Python admin writes require a server-issued admin session", async () => {
+  const source = await readFile(new URL("../my_ultimate_portal.py", import.meta.url), "utf8");
+  assert.ok(source.includes('ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")'));
+  assert.ok(source.includes("def is_admin_request(self):"));
+  assert.ok(source.includes("ADMIN_SESSIONS[token] = expires_at"));
+  assert.ok(source.includes("if not self.is_admin_request(): return self.send_json"));
+});
