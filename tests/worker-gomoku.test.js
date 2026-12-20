@@ -140,3 +140,16 @@ test("admin login stores a hashed expiring session and /admin/check accepts its 
   assert.equal(check.status,200);
   assert.equal((await check.json()).status,"ok");
 });
+
+test("third player waits in queue and receives a player seat after a vacancy",async()=>{
+  const queueEnv={DB:new FakeD1()};
+  const join=async()=>{const res=await worker.fetch(request("/api/join",{}),queueEnv);return {res,data:await res.json()};};
+  const a=await join(), b=await join(), c=await join();
+  assert.equal(a.data.role,"p1"); assert.equal(b.data.role,"p2");
+  assert.equal(c.data.role,"queued"); assert.equal(c.data.queue_position,1);
+  const leave=await worker.fetch(request("/api/leave",{session_token:a.data.session_token}),queueEnv);
+  assert.equal(leave.status,200);
+  const promoted=await worker.fetch(request("/api/heartbeat",{session_token:c.data.session_token}),queueEnv);
+  assert.equal(promoted.status,200);
+  assert.equal((await promoted.json()).role,"p1");
+});
