@@ -17,5 +17,4 @@ migrations_dir = "migrations"
 [vars]
 DEEPSEEK_MODEL = "deepseek-chat"
 
-[secrets]
-required = ["ADMIN_EMAIL", "ACCESS_TEAM_DOMAIN", "ACCESS_AUD", "ADMIN_PASSWORD", "OWNER_MODE_PASSWORD", "DEEPSEEK_API_KEY"]
+# Add runtime secrets in the Cloudflare dashboard after the first deployment.
