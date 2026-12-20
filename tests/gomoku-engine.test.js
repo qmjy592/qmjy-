@@ -81,3 +81,18 @@ test("administrator password is not embedded in the public page", async () => {
   assert.equal(html.includes("localStorage.getItem('is_admin'"), false);
   assert.equal(html.includes("prompt(\"请输入修改密码：\") ==="), false);
 });
+
+test("root and Cloudflare page entries both use server-side admin and owner sessions", async () => {
+  const root = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(root.includes("'/admin/login'"));
+  assert.ok(root.includes("'/ai/owner-login'"));
+  assert.ok(root.includes("sessionStorage.setItem('admin_token', data.admin_token)"));
+  assert.ok(root.includes("sessionStorage.setItem('ai_owner_token', data.owner_token)"));
+  assert.ok(root.includes("DESKTOP_SINGLE_SCREEN_DASHBOARD_20261220"));
+  assert.ok(root.includes("public/bg.png"));
+  assert.equal(root.includes("localStorage.getItem('is_owner'"), false);
+  assert.equal(root.includes("prompt(\"请输入修改密码：\") ==="), false);
+  const scripts = [...root.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+    .map(match => match[1]).filter(source => source.trim());
+  for (const source of scripts) assert.doesNotThrow(() => new Function(source));
+});
