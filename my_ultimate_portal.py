@@ -209,7 +209,7 @@ class AI(BaseHTTPRequestHandler):
                 self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
             except Exception as e: self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
         elif self.path == '/ai/owner-login':
-            if not OWNER_MODE_PASSWORD: return self.send_json({"error": "主人模式尚未配置。"}, 503)
+            if not OWNER_MODE_PASSWORD or len(OWNER_MODE_PASSWORD) < 16: return self.send_json({"error": "主人模式尚未配置或密码强度不足。"}, 503)
             try:
                 data = json.loads(raw)
                 password = data.get("password", "") if isinstance(data, dict) else ""
