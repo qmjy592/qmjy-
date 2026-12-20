@@ -5,9 +5,42 @@ const DEFAULT_PROFILE = { nickname: "芊茗静语", motto: "欢迎来到我的�
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
 const bad = (message, status = 400) => json({ error: message }, status);
 const safeName = (s) => String(s || "").replace(/[^\p{L}\p{N}._()\[\] -]/gu, "_").slice(0, 120);
+let accessJwksCache = null;
+let accessJwksExpiresAt = 0;
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), ch => ch.charCodeAt(0));
+}
 async function isAdmin(request, env) {
-  const email = request.headers.get("Cf-Access-Authenticated-User-Email");
-  return !!(email && env.ADMIN_EMAIL && email.toLowerCase() === env.ADMIN_EMAIL.toLowerCase());
+  const domain = String(env.ACCESS_TEAM_DOMAIN || "").replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const audience = String(env.ACCESS_AUD || "");
+  const expectedEmail = String(env.ADMIN_EMAIL || "").toLowerCase();
+  const token = request.headers.get("Cf-Access-Jwt-Assertion") || "";
+  if (!domain || !audience || !expectedEmail || !token || token.length > 16_384) return false;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const header = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1])));
+    const now = Math.floor(Date.now() / 1000);
+    if (header.alg !== "RS256" || !header.kid || claims.iss !== "https://" + domain) return false;
+    if (!Array.isArray(claims.aud) || !claims.aud.includes(audience)) return false;
+    if (!claims.email || String(claims.email).toLowerCase() !== expectedEmail) return false;
+    if (claims.exp <= now || (claims.nbf && claims.nbf > now + 30)) return false;
+    if (accessJwksExpiresAt < Date.now() || !accessJwksCache) {
+      const response = await fetch("https://" + domain + "/cdn-cgi/access/certs", { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) return false;
+      accessJwksCache = await response.json();
+      accessJwksExpiresAt = Date.now() + 10 * 60 * 1000;
+    }
+    const jwk = accessJwksCache.keys?.find(key => key.kid === header.kid && key.kty === "RSA");
+    if (!jwk) return false;
+    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const signature = decodeBase64Url(parts[2]);
+    const signingInput = new TextEncoder().encode(parts[0] + "." + parts[1]);
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, signingInput);
+  } catch { return false; }
 }
 async function requireAdmin(request, env) {
   if (!(await isAdmin(request, env))) return json({ error: "需要通过 Cloudflare Access 管理员验证" }, 403);
