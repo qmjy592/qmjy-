@@ -72,3 +72,12 @@ test("AI owner password is never embedded in the public page", async () => {
   assert.equal(html.includes("localStorage.setItem('is_owner'"), false);
   assert.equal(html.includes("prompt('请输入密码：') ==="), false);
 });
+
+test("administrator password is not embedded in the public page", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("'/admin/login'"));
+  assert.ok(html.includes("sessionStorage.setItem('admin_token', data.admin_token)"));
+  assert.ok(html.includes("'X-Admin-Token': sessionStorage.getItem('admin_token')"));
+  assert.equal(html.includes("localStorage.getItem('is_admin'"), false);
+  assert.equal(html.includes("prompt(\"请输入修改密码：\") ==="), false);
+});
