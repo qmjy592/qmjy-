@@ -26,6 +26,7 @@ jobs:
           node --check worker/index.js
           node --check worker/gomoku.js
           bash -n tools/cloudflare-setup.sh
+          python -m py_compile my_ultimate_portal.py
           node --check public/gomoku-engine.js
           node --check public/gomoku-local.js
       - name: Run Worker smoke tests
