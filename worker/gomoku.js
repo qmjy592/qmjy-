@@ -6,7 +6,8 @@ export function createInitialGomokuState() {
     pending_action: null, requester: null, players: { p1: false, p2: false },
     match_ready: { p1: false, p2: false }, play_ready: { p1: false, p2: false },
     roles: { p1: null, p2: null }, last_move: null, move_count: 0,
-    paused_time_left: 30, last_action_msg: "等待玩家加入...", auth: { p1: null, p2: null }
+    paused_time_left: 30, last_action_msg: "等待玩家加入...", auth: { p1: null, p2: null },
+    last_seen: { p1: 0, p2: 0 }, queue: []
   };
 }
 export function checkGomokuWin(board, x, y, player) {
@@ -45,8 +46,9 @@ export function applyGomokuAction(state, slot, data, now) {
   const action = String(data.action || "");
   if (action === "reset") {
     const players = { ...state.players }, auth = { ...state.auth };
+    const last_seen = { ...(state.last_seen || {}) }, queue = [...(state.queue || [])];
     const fresh = createInitialGomokuState();
-    fresh.players = players; fresh.auth = auth;
+    fresh.players = players; fresh.auth = auth; fresh.last_seen = last_seen; fresh.queue = queue;
     fresh.status = players.p1 && players.p2 ? "ready_match" : "waiting";
     fresh.last_action_msg = "游戏已重置，请重新点击开始游戏！";
     Object.assign(state, fresh);
