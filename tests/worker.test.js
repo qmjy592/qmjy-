@@ -6,10 +6,10 @@ const env = {
   ASSETS: { fetch: async () => new Response("asset", { status: 200 }) }
 };
 
-test("health endpoint reports worker status without requiring cloud bindings", async () => {
+test("health endpoint reports degraded status when D1 and R2 are not configured", async () => {
   const response = await worker.fetch(new Request("https://portal.example/health"), env);
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { status: "ok", service: "qmjy-portal-worker" });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).status, "degraded");
 });
 
 test("unknown API paths return JSON 404 instead of the SPA document", async () => {
