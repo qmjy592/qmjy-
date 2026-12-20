@@ -1393,6 +1393,13 @@ body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{anim
  .settings-footer{grid-template-columns:1fr}
 }
 </style>
+
+<style>
+/* Keep the page's centered layout stable when switching between pages of different heights. */
+html { scrollbar-gutter: stable; }
+/* Navigation may scroll internally, but must never move the document viewport. */
+.nav-scroll { overscroll-behavior-x: contain; }
+</style>
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
@@ -1498,7 +1505,7 @@ let currentPage = 'home', playMode = 'list-loop', currentSongIndex = -1, current
 function initPage() { const today = new Date(); today.setHours(0,0,0,0); const calcDays = (str) => Math.floor((today - new Date(str.replace(/-/g, '/'))) / 86400000); document.getElementById('stat-days').innerText = calcDays('2009-10-30'); document.getElementById('stat-hrt').innerText = calcDays('2026-09-17'); document.getElementById('stat-progynon').innerText = calcDays('2026-09-15'); document.getElementById('stat-followup').innerText = calcDays('2026-08-21'); document.getElementById('stat-diagnosis').innerText = calcDays('2026-08-05'); document.getElementById('stat-work').innerText = calcDays('2026-09-14'); document.getElementById('stat-saving').innerText = calcDays('2026-08-29'); fetch('/stats/get?t=' + Date.now()).then(r=>r.json()).then(s=>{ document.getElementById('stat-posts').innerText = s.posts || 0; document.getElementById('stat-songs').innerText = s.songs || 0; }); const baseTime = new Date(1970, 0, 1); const records = hrtData.map(e => ({ time: new Date(baseTime.getTime() + e[0] * 3600000), dose: e[1], ester: e[2], route: e[3] })).filter(e => e.time >= new Date('2026-09-17')).sort((a,b) => b.time - a.time); let html = "<p style='font-size:0.8rem; color:var(--muted); margin-bottom:8px;'>📋 共 " + records.length + " 条真实记录（9月17日起）</p>"; records.forEach(e => { const tStr = (e.time.getMonth()+1).toString().padStart(2,'0') + '-' + e.time.getDate().toString().padStart(2,'0') + ' ' + e.time.getHours().toString().padStart(2,'0') + ':' + e.time.getMinutes().toString().padStart(2,'0'); const es = e.ester === 'EV' ? '雌二醇' : '色普龙'; const r = e.route === 'sublingual' ? '舌下' : '口服'; html += `<div style='display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,0.05);'><span style='color:var(--muted);'>${tStr}</span><span>${es} (${r})</span><span style='color:var(--accent); font-weight:bold;'>${e.dose} mg</span></div>`; }); document.getElementById('p-hrt').innerHTML = html; try { fetch('/avatar?t=' + Date.now()).then(res => { if (res.ok) res.blob().then(blob => document.getElementById('home-avatar-img').src = URL.createObjectURL(blob)); }); } catch(e) {} loadMusicList(); loadProfile(); updateLocalTime(); setInterval(updateLocalTime, 1000); setTimeout(() => moveNavSlider(currentPage), 100); loadSettings(); }
 function showToast(msg) { const toast = document.getElementById('toast'); toast.innerText = msg; toast.style.display = 'block'; setTimeout(() => { toast.style.display = 'none'; }, 2500); }
 function updateLocalTime() { const now = new Date(); document.getElementById('topLeftTime').textContent = now.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }) + ' ' + now.toLocaleTimeString('zh-CN', { hour12: false }); }
-function moveNavSlider(pageId) { const slider = document.getElementById('nav-slider'), btn = document.getElementById('nav-' + pageId), sc = document.getElementById('nav-scroll'); if (slider && btn && sc) { slider.style.width = btn.offsetWidth + 'px'; slider.style.left = btn.offsetLeft + 'px'; btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } }
+function moveNavSlider(pageId) { const slider = document.getElementById('nav-slider'), btn = document.getElementById('nav-' + pageId), sc = document.getElementById('nav-scroll'); if (slider && btn && sc) { slider.style.width = btn.offsetWidth + 'px'; slider.style.left = btn.offsetLeft + 'px'; const targetLeft = Math.max(0, btn.offsetLeft - (sc.clientWidth - btn.offsetWidth) / 2); if (Math.abs(sc.scrollLeft - targetLeft) > 2) sc.scrollTo({ left: targetLeft, behavior: 'smooth' }); } }
 function switchPage(pageId) {
     let pingUrl = '/stats/get';
     if (pageId === 'home') pingUrl = '/profile/get';
