@@ -76,6 +76,26 @@ async function tokenHash(token) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
+async function verifyOwnerSession(env, token) {
+  if (!token || typeof token !== "string" || token.length > 128) return false;
+  const hash = await tokenHash(token);
+  const row = await env.DB.prepare("SELECT expires_at FROM ai_owner_sessions WHERE token_hash=?").bind(hash).first();
+  if (!row) return false;
+  if (Number(row.expires_at) <= Math.floor(Date.now() / 1000)) {
+    await env.DB.prepare("DELETE FROM ai_owner_sessions WHERE token_hash=?").bind(hash).run();
+    return false;
+  }
+  return true;
+}
+function constantTimeTextEqual(left, right) {
+  const a = new TextEncoder().encode(String(left));
+  const b = new TextEncoder().encode(String(right));
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
 function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
@@ -203,6 +223,21 @@ async function handle(request, env) {
       return json({ status: "ok" });
     } catch (e) { return bad(e.message); }
   }
+  if (method === "POST" && path === "/ai/owner-login") {
+    if (!env.OWNER_MODE_PASSWORD) return json({ error: "主人模式尚未配置。" }, 503);
+    try {
+      const data = await readJson(request, 4_000);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
+      if (!(await checkRateLimit(env, request, "ai-owner-login", 5, 600))) return bad("登录尝试过于频繁，请 10 分钟后再试。", 429);
+      const password = typeof data.password === "string" ? data.password : "";
+      if (!password || password.length > 256 || !constantTimeTextEqual(password, env.OWNER_MODE_PASSWORD)) return bad("密码错误。", 401);
+      const ownerToken = newToken();
+      const expiresAt = Math.floor(Date.now() / 1000) + 43_200;
+      await env.DB.prepare("DELETE FROM ai_owner_sessions WHERE expires_at<=?").bind(Math.floor(Date.now() / 1000)).run();
+      await env.DB.prepare("INSERT INTO ai_owner_sessions(token_hash,expires_at) VALUES(?,?)").bind(await tokenHash(ownerToken), expiresAt).run();
+      return json({ status: "ok", owner_token: ownerToken, expires_at: expiresAt });
+    } catch (e) { return e instanceof SyntaxError ? bad("请求格式无效") : bad("主人模式服务暂不可用", 503); }
+  }
   if (method === "POST" && path === "/ai/start") return env.DEEPSEEK_API_KEY
     ? json({ status: "cloud_ready" })
     : json({ status: "unavailable", message: "AI 服务尚未配置。" }, 503);
@@ -210,9 +245,17 @@ async function handle(request, env) {
     if (!env.DEEPSEEK_API_KEY) return json({ reply: "AI 服务尚未配置，请稍后再试。" }, 503);
     try {
       if (!(await checkRateLimit(env, request, "ai-chat", 12, 600))) return json({ reply: "请求过于频繁，请 10 分钟后再试。" }, 429);
-      const data = await readJson(request, 16_000), message = String(data.message || "").trim();
+      const data = await readJson(request, 16_000);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
+      const message = String(data.message || "").trim();
       if (!message || message.length > 6000) return bad("消息长度须为 1–6000 字");
-      const payload = { model: env.DEEPSEEK_MODEL || "deepseek-chat", messages: [{ role: "system", content: "你是一个客观、友好、简洁的中文 AI 助手。不要声称拥有未提供的个人记忆。" }, { role: "user", content: message }], temperature: 0.7, max_tokens: 512 };
+      const ownerToken = typeof data.owner_token === "string" ? data.owner_token : "";
+      const isOwner = ownerToken ? await verifyOwnerSession(env, ownerToken) : false;
+      if (ownerToken && !isOwner) return json({ reply: "主人模式会话已过期，请重新登录。" }, 401);
+      const systemPrompt = isOwner
+        ? "你是站点主人的专属 AI 伙伴。请保持温柔、真诚、简洁；只依据本轮对话中提供的信息回答，不要声称拥有未提供的长期记忆。"
+        : "你是一个客观、友好、简洁的中文 AI 助手。不要声称拥有未提供的个人记忆。";
+      const payload = { model: env.DEEPSEEK_MODEL || "deepseek-chat", messages: [{ role: "system", content: systemPrompt }, { role: "user", content: message }], temperature: 0.7, max_tokens: 512 };
       const upstream = await fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.DEEPSEEK_API_KEY }, body: JSON.stringify(payload), signal: AbortSignal.timeout(25000) });
       const result = await upstream.json();
       if (!upstream.ok) return json({ reply: "AI 服务暂时不可用。" }, 502);
