@@ -1456,7 +1456,7 @@ function switchPage(pageId) {
     else if (pageId === 'music') pingUrl = '/music/list';
     else if (pageId === 'games') pingUrl = '/api/state';
     else if (pageId === 'accounts') pingUrl = '/profile/get';
-    fetch(pingUrl + '?t=' + Date.now() + '&from=' + pageId).catch(e => {}); document.querySelectorAll('.page').forEach(e => e.classList.remove('active')); document.querySelectorAll('.nav-bar button').forEach(e => e.classList.remove('active')); document.getElementById(pageId).classList.add('active'); document.getElementById('nav-' + pageId).classList.add('active'); currentPage = pageId; setTimeout(() => moveNavSlider(pageId), 10); if (pageId === 'music') loadMusicList(); if (pageId === 'forum') loadPosts();  if (pageId === 'ai') updateAiModeUI(); if (pageId === 'games') { if (!gomokuJoined) joinGomoku(); else if (typeof gomokuTimer === 'undefined' || !gomokuTimer) { gomokuTimer = setInterval(fetchGomokuState, 1000); fetchGomokuState(); } } else { if (typeof gomokuTimer !== 'undefined' && gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer = null; } } }
+    fetch(pingUrl + '?t=' + Date.now() + '&from=' + pageId).catch(e => {}); document.querySelectorAll('.page').forEach(e => e.classList.remove('active')); document.querySelectorAll('.nav-bar button').forEach(e => e.classList.remove('active')); document.getElementById(pageId).classList.add('active'); document.getElementById('nav-' + pageId).classList.add('active'); currentPage = pageId; setTimeout(() => moveNavSlider(pageId), 10); if (pageId === 'music') loadMusicList(); if (pageId === 'forum') loadPosts();  if (pageId === 'ai') updateAiModeUI(); if (pageId === 'games') { if (gomokuMode === 'online') { if (!gomokuJoined) joinGomoku(); else if (!gomokuTimer) { gomokuTimer = setInterval(fetchGomokuState, 1000); fetchGomokuState(); } } else { resizeGomokuCanvas(); } } else { if (typeof gomokuTimer !== 'undefined' && gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer = null; } } }
 function toggleDarkMode() { document.body.classList.toggle('dark'); }
 function toggleSettingsDrawer() { document.getElementById('settings-drawer').classList.toggle('open'); }
 function applySettings() { const b = document.getElementById('setting-brightness').value, c = document.getElementById('setting-contrast').value, s = document.getElementById('setting-saturate').value, bl = document.getElementById('setting-blur').value, r = document.getElementById('setting-radius').value, fs = document.getElementById('setting-font-size').value, lh = document.getElementById('setting-line-height').value; document.querySelector('.container').style.filter = `brightness(${b}) contrast(${c}) saturate(${s})`; document.documentElement.style.setProperty('--glass-blur', bl + 'px'); document.documentElement.style.setProperty('--radius', r + 'px'); document.documentElement.style.setProperty('--font-size', fs + 'px'); document.documentElement.style.setProperty('--line-height', lh); document.querySelectorAll('.section-card, .profile-card, .stat-box').forEach(el => { el.style.backdropFilter = `blur(${bl}px)`; el.style.webkitBackdropFilter = `blur(${bl}px)`; el.style.borderRadius = r + 'px'; }); document.body.style.fontSize = fs + 'px'; document.body.style.lineHeight = lh; }
@@ -1580,8 +1580,8 @@ function formatTime(s) { const m = Math.floor(s / 60), sec = Math.floor(s % 60);
 function playPrevious() { if (!currentPlaylist.length) return; let i = currentSongIndex - 1; if (i < 0) i = currentPlaylist.length - 1; playMusicByIndex(i); }
 function playNext() { if (!currentPlaylist.length) return; let i = currentSongIndex + 1; if (i >= currentPlaylist.length) i = 0; playMusicByIndex(i); }
 function togglePlayMode() { const b = document.getElementById('play-mode-btn'); if (playMode === 'list-loop') { playMode = 'single-loop'; b.innerText = '🔂'; } else if (playMode === 'single-loop') { playMode = 'sequential'; b.innerText = '➡️'; } else { playMode = 'list-loop'; b.innerText = '🔁'; } }
-function switchGame(g) { currentGame = g; document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active')); document.querySelectorAll('.game-switch button').forEach(e => e.classList.remove('active')); document.getElementById('game-' + g).classList.add('active'); document.getElementById('switch-' + g).classList.add('active'); if (g === 'gomoku' && !gomokuJoined) joinGomoku(); else if (g === 'minesweeper') initMinesweeper(); }
-let gomokuMode = 'online';
+function switchGame(g) { currentGame = g; document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active')); document.querySelectorAll('.game-switch button').forEach(e => e.classList.remove('active')); document.getElementById('game-' + g).classList.add('active'); document.getElementById('switch-' + g).classList.add('active'); if (g === 'gomoku' && gomokuMode === 'online' && !gomokuJoined) joinGomoku(); else if (g === 'gomoku' && gomokuMode !== 'online') resizeGomokuCanvas(); else if (g === 'minesweeper') initMinesweeper(); }
+let gomokuMode = 'online', gomokuInputBound = false;
 let localGomokuBoard = Array.from({length:15},()=>Array(15).fill(0));
 let localGomokuTurn = 1, localGomokuOver = false, gomokuAiLevel = 4, localGomokuBusy = false;
 function setGomokuMode(mode) {
@@ -1603,6 +1603,8 @@ function setGomokuMode(mode) {
     else { if (!gomokuTimer) { gomokuTimer=setInterval(fetchGomokuState,1000); fetchGomokuState(); } }
   } else {
     if (gomokuTimer) { clearInterval(gomokuTimer); gomokuTimer=null; }
+    resizeGomokuCanvas();
+    if (!gomokuInputBound) { gomokuCanvas.addEventListener('touchstart',handleGomokuInput,{passive:false}); gomokuCanvas.addEventListener('mousedown',handleGomokuInput); gomokuInputBound=true; }
     resetLocalGomoku();
   }
 }
