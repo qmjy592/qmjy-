@@ -6,11 +6,12 @@ command -v wrangler >/dev/null 2>&1 || { echo "请在 Linux/macOS/CI 环境安�
 wrangler whoami
 echo "== 检查 D1 数据库 =="
 wrangler d1 list
-echo "D1 qmjy-portal 必须已在 Cloudflare 控制台创建，并且 wrangler.toml 已配置真实 Database ID。"
-grep -Eq 'database_id = "[0-9a-fA-F-]{36}"' wrangler.toml || { echo "D1 Database ID 未配置"; exit 1; }
+grep -Eq 'database_id = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"' wrangler.toml || { echo "D1 Database ID 未配置"; exit 1; }
 echo "== 应用 D1 migrations =="
 wrangler d1 migrations apply qmjy-portal --remote
-echo "== 设置 Worker Secrets =="
+echo "== 首次部署 Worker 和静态资源 =="
+wrangler deploy
+echo "基础 Worker 已部署。现在配置运行时 Secrets；未配置前，管理员/主人模式和 AI 功能不可用。"
 read -r -p "管理员邮箱 ADMIN_EMAIL: " ADMIN_EMAIL
 read -r -p "Cloudflare Access Team domain: " ACCESS_TEAM_DOMAIN
 read -r -p "Cloudflare Access Application AUD tag: " ACCESS_AUD
@@ -31,5 +32,4 @@ read -r -s -p "输入新的 DeepSeek API Key: " DEEPSEEK_API_KEY; echo
 [[ -n "$DEEPSEEK_API_KEY" ]] || { echo "Key 不能为空"; exit 1; }
 printf '%s' "$DEEPSEEK_API_KEY" | wrangler secret put DEEPSEEK_API_KEY
 unset DEEPSEEK_API_KEY
-wrangler deploy
-echo "部署命令已执行。访问 /health 验证 status=ok、database=ok。"
+echo "Secrets 已提交到 Worker。wrangler secret put 会逐项发布新版本。"
