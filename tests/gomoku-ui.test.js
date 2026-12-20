@@ -28,7 +28,7 @@ test("AI difficulty selector contains four levels", () => {
 });
 
 test("site settings expose desktop layout, appearance, persistence, and reset controls", () => {
-  for (const id of ["settings-drawer", "settings-resolution", "setting-scale", "setting-glass-opacity", "setting-reduced-motion", "theme-toggle-btn"]) {
+  for (const id of ["settings-drawer", "setting-resolution", "setting-scale", "setting-glass-opacity", "setting-reduced-motion", "theme-toggle-btn"]) {
     assert.ok(html.includes(`id="${id}"`), `expected settings control ${id}`);
   }
   for (const fn of ["loadSettings", "applySettings", "resetSettings", "toggleDarkMode"]) {
