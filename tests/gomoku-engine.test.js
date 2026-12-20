@@ -49,6 +49,8 @@ test("AI blocks an immediate opponent win", () => {
 
 test("multiplayer player IDs are isolated per browser tab", async () => {
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(html, /sessionStorage\\.getItem\\(['"]gomo_client_id['"]\\)/);
-  assert.doesNotMatch(html, /localStorage\\.(?:getItem|setItem)\\(['"]gomo_client_id['"]/);
+  assert.ok(html.includes("sessionStorage.getItem('gomo_client_id')"));
+  assert.ok(html.includes("sessionStorage.setItem('gomo_client_id', cid)"));
+  assert.ok(!html.includes("localStorage.getItem('gomo_client_id')"));
+  assert.ok(!html.includes("localStorage.setItem('gomo_client_id', cid)"));
 });
