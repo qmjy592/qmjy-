@@ -8,7 +8,7 @@
 - 静态资源：`public/`
 - D1 数据库：`qmjy-portal`，绑定名 `DB`
 - R2 bucket：`qmjy-portal-media`，绑定名 `MEDIA`
-- D1 迁移：`migrations/0001_initial.sql`、`0002_gomoku_version.sql`、`0003_rate_limits.sql`
+- D1 迁移：`migrations/0001_initial.sql`、`0002_gomoku_version.sql`、`0003_rate_limits.sql`、`0004_ai_owner_sessions.sql`、`0005_admin_sessions.sql`
 
 在 Cloudflare 控制台创建 D1 数据库和 R2 bucket。把 D1 页面显示的真实 Database ID 填入 `wrangler.toml`，不要使用占位 ID。随后在仓库目录执行：
 
@@ -43,12 +43,12 @@ Access Policy 只允许管理员邮箱。管理界面也支持服务端密码登
 - `OWNER_MODE_PASSWORD`：新设置的主人模式密码（至少 16 个字符）
 - `ADMIN_PASSWORD`：新设置的管理员密码（至少 16 个字符）
 
-旧 DeepSeek Key 曾出现在 Git 历史中，必须在 DeepSeek 控制台撤销并换新。旧版前端曾将主人模式口令写入公开 JavaScript，因此旧口令也必须废弃；新口令不得复用，必须只设置为 Worker Secret。不要把新 Key 发到聊天、写进 HTML/JavaScript、wrangler.toml 或 GitHub 普通变量。
+旧 DeepSeek Key 曾出现在 Git 历史中，必须在 DeepSeek 控制台撤销并换新。旧版前端曾将管理员和主人模式口令写入公开 JavaScript，因此这两项旧口令都必须废弃；新口令不得复用，必须只设置为 Worker Secret。不要把新 Key 发到聊天、写进 HTML/JavaScript、wrangler.toml 或 GitHub 普通变量。
 
 ## 已迁移能力
 
 - 静态网站由 Workers Assets 提供。
-- 个人资料读取和 Access 管理员写入使用 D1。
+- 个人资料读取使用 D1；修改资料、账号、头像和音乐必须通过管理员 Access JWT 或有效的服务端管理员会话。
 - 论坛内容使用 D1；公开发帖按来源 IP 哈希限流，每 10 分钟最多 5 次。五子棋加入接口每 10 分钟最多 10 次，落子/游戏操作接口每分钟最多 60 次。
 - 头像与音乐使用 R2；上传必须通过管理员 Access JWT 或有效的服务端管理员会话令牌。
 - AI 对话由 Worker 服务端代理 DeepSeek；每个来源 IP 每 10 分钟最多 12 次。主人模式口令和管理员密码只存为 Worker Secret，登录后分别签发 12 小时有效的随机令牌，D1 只保存令牌哈希；前端不再保存或暴露口令。
