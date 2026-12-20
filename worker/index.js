@@ -173,7 +173,7 @@ async function handle(request, env) {
     } catch (e) { return bad(e.message); }
   }
   if (method === "GET" && path === "/forum/get") {
-    const { results } = await env.DB.prepare("SELECT content, strftime('%m月%d日 %H:%M', created_at) AS time FROM forum_posts ORDER BY id DESC LIMIT 100").all();
+    const { results } = await env.DB.prepare("SELECT content, COALESCE(legacy_time, strftime('%m月%d日 %H:%M', created_at)) AS time FROM forum_posts ORDER BY id DESC LIMIT 100").all();
     return json(results || []);
   }
   if (method === "POST" && path === "/forum/post") {
