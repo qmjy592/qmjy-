@@ -366,6 +366,7 @@ class AI(BaseHTTPRequestHandler):
                 expires_at = AI_OWNER_SESSIONS.get(owner_token, 0)
                 is_owner = bool(owner_token and expires_at > time.time())
                 if owner_token and not is_owner: AI_OWNER_SESSIONS.pop(owner_token, None)
+            if owner_token and not is_owner: return self.send_json({"reply": "主人模式会话已过期，请重新登录。"}, 401)
             if not CHAT_SEMAPHORE.acquire(timeout=5): return self.send_json({"reply": "AI 正在被别人占用，请稍后再试~"})
             try:
                 prompt_text = "你是站点主人的专属 AI 伙伴。请保持温柔、真诚、简洁；只依据本轮对话中提供的信息回答，不要声称拥有未提供的长期记忆。" if is_owner else "你是一个客观、中立的通用 AI 助手。请保持礼貌、专业、简洁地回答问题。"
