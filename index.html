@@ -994,6 +994,252 @@ body.dark #toast {
 }
 </style>
 
+
+<style id="DESKTOP_SINGLE_SCREEN_DASHBOARD_20261220">
+/* Single-screen desktop dashboard. Only affects the desktop home page. */
+@media (min-width: 769px) {
+  :root {
+    --desk-gap: clamp(12px, 1.15vw, 18px);
+    --desk-edge: clamp(22px, 2.1vw, 36px);
+    --desk-card-radius: 22px;
+  }
+  html, body { min-height: 100%; }
+  body {
+    height: 100vh !important;
+    height: 100svh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding-top: 0 !important;
+  }
+  .container {
+    width: calc(100% - (var(--desk-edge) * 2)) !important;
+    max-width: 1600px !important;
+    height: calc(100vh - 112px) !important;
+    height: calc(100svh - 112px) !important;
+    min-height: 0 !important;
+    max-height: 1000px !important;
+    margin: 0 auto !important;
+    padding: 0 0 10px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  .nav-bar {
+    top: 12px !important;
+    min-height: 52px !important;
+  }
+  #topLeftTime { top: 76px !important; left: var(--desk-edge) !important; }
+
+  /* Keep all five homepage modules visible in one balanced grid. */
+  #home.active {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(118px, 0.82fr) minmax(76px, 0.48fr) minmax(0, 2.1fr) !important;
+    grid-template-areas:
+      "profile profile profile"
+      "stats stats stats"
+      "experience hrt social" !important;
+    gap: var(--desk-gap) !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #home > .profile-card {
+    grid-area: profile !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: clamp(14px, 1.5vw, 24px) clamp(20px, 2.2vw, 36px) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: clamp(18px, 2vw, 32px) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #home > .profile-card .avatar {
+    width: clamp(76px, 8vw, 112px) !important;
+    height: clamp(76px, 8vw, 112px) !important;
+    flex: 0 0 clamp(76px, 8vw, 112px) !important;
+  }
+  #home > .profile-card .info-wrapper {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #home > .profile-card h1 {
+    font-size: clamp(1.35rem, 2vw, 2rem) !important;
+    margin: 0 0 4px !important;
+  }
+  #home > .profile-card .subtitle,
+  #home > .profile-card .info-badge { margin-bottom: 5px !important; }
+  #home > .profile-card .motto {
+    margin: 5px 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #home > .profile-card #p-details {
+    margin-bottom: 6px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #home > .profile-card .edit-btn {
+    padding: 7px 14px !important;
+    margin-top: 2px !important;
+  }
+
+  #home > .stats-grid {
+    grid-area: stats !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+    gap: var(--desk-gap) !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+  #home > .stats-grid .stat-box {
+    min-width: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px 5px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #home > .stats-grid .stat-box .num {
+    font-size: clamp(.95rem, 1.25vw, 1.3rem) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #home > .stats-grid .stat-box .label {
+    font-size: clamp(.58rem, .68vw, .72rem) !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  #home > .section-card {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: clamp(14px, 1.3vw, 22px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+    border-radius: var(--desk-card-radius) !important;
+    box-sizing: border-box !important;
+  }
+  #home > .section-card h3 {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding-bottom: 9px !important;
+    border-bottom: 1px solid rgba(120,120,120,.18) !important;
+    font-size: clamp(.92rem, 1.05vw, 1.12rem) !important;
+  }
+  #home > .section-card #p-exp,
+  #home > .section-card #p-hrt {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 5px !important;
+    line-height: 1.65 !important;
+    overscroll-behavior: contain !important;
+  }
+  #home > .section-card #p-hrt.expanded { max-height: none !important; }
+  #home-social-container {
+    grid-area: social !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+  #home-social-container .social-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: 9px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  #home-social-container .social-item {
+    min-height: 0 !important;
+    padding: 9px 12px !important;
+    gap: 10px !important;
+    border-radius: 14px !important;
+  }
+  #home-social-container .social-item .icon { font-size: 1.25rem !important; }
+  #home-social-container .social-item .info { min-width: 0 !important; }
+  #home-social-container .social-item .info span:last-child {
+    font-size: .72rem !important;
+  }
+
+  /* Other tabs retain their own scrollable work area, not a page-wide overflow. */
+  .page:not(#home) {
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 0 4px 18px !important;
+    box-sizing: border-box !important;
+    overscroll-behavior: contain !important;
+  }
+  #forum .section-card, #ai .section-card, #music .section-card,
+  #games .section-card, #accounts .section-card {
+    width: 100% !important;
+    max-width: 1240px !important;
+    margin: 0 auto !important;
+  }
+}
+@media (min-width: 769px) and (max-height: 820px) {
+  .container {
+    height: calc(100svh - 96px) !important;
+  }
+  #home.active {
+    grid-template-rows: minmax(104px, .72fr) minmax(68px, .42fr) minmax(0, 2fr) !important;
+  }
+  #home > .profile-card { padding-block: 10px !important; }
+  #home > .profile-card .avatar {
+    width: 76px !important; height: 76px !important; flex-basis: 76px !important;
+  }
+  #home > .section-card { padding: 12px !important; }
+  #home > .section-card h3 { padding-bottom: 6px !important; }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  #home > .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  #home.active {
+    grid-template-rows: minmax(112px, .8fr) minmax(100px, .7fr) minmax(0, 2fr) !important;
+  }
+  #home > .stats-grid .stat-box:nth-child(n+6) { display: none !important; }
+}
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
