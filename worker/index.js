@@ -302,20 +302,100 @@ async function handle(request, env) {
       const data = await readJson(request, 4_000);
       if (!data || typeof data !== "object" || Array.isArray(data)) return bad("请求格式无效");
       const supplied = typeof data.session_token === "string" ? data.session_token : "";
-      const token = supplied || newToken(), hash = await tokenHash(token);
-      const response = await updateGame(env, state => {
-        for (const slot of ["p1", "p2"]) if (state.auth?.[slot] === hash) return { changed: false, response: json({ role: slot, status: state.status }) };
-        let role = state.auth?.p1 ? (state.auth?.p2 ? "spectator" : "p2") : "p1";
-        if (role !== "spectator") {
-          state.auth ||= { p1: null, p2: null };
-          state.auth[role] = hash;
-          state.players[role] = true;
-          if (state.players.p1 && state.players.p2 && state.status === "waiting") { state.status = "ready_match"; state.last_action_msg = "双方已连接，请点击开始游戏！"; }
+      const token = supplied || newToken(), hash = await tokenHash(token), now = Date.now();
+      return updateGame(env, state => {
+        state.auth ||= { p1: null, p2: null };
+        state.players ||= { p1: false, p2: false };
+        state.last_seen ||= { p1: 0, p2: 0 };
+        state.queue ||= [];
+        // Release abandoned player seats and stale queue entries after 45 seconds.
+        for (const slot of ["p1", "p2"]) {
+          if (state.auth[slot] && now - Number(state.last_seen[slot] || 0) > 45_000) {
+            state.auth[slot] = null; state.players[slot] = false; state.last_seen[slot] = 0;
+          }
         }
-        return { changed: role !== "spectator", response: json({ role, status: state.status, ...(role === "spectator" ? {} : { session_token: token }) }) };
+        state.queue = state.queue.filter(entry => now - Number(entry.last_seen || 0) <= 45_000);
+        for (const slot of ["p1", "p2"]) if (state.auth[slot] === hash) {
+          state.last_seen[slot] = now;
+          return { changed: true, response: json({ role: slot, status: state.status, session_token: token, queue_position: 0 }) };
+        }
+        const queued = state.queue.find(entry => entry.hash === hash);
+        if (queued) {
+          queued.last_seen = now;
+          return { changed: true, response: json({ role: "queued", status: state.status, session_token: token, queue_position: state.queue.indexOf(queued) + 1 }) };
+        }
+        // Promote waiting users before assigning a new seat.
+        for (const slot of ["p1", "p2"]) {
+          if (!state.auth[slot] && state.queue.length) {
+            const next = state.queue.shift();
+            state.auth[slot] = next.hash; state.players[slot] = true; state.last_seen[slot] = next.last_seen;
+          }
+        }
+        let role = !state.auth.p1 ? "p1" : !state.auth.p2 ? "p2" : "queued";
+        if (role === "queued") state.queue.push({ hash, last_seen: now });
+        else {
+          state.auth[role] = hash; state.players[role] = true; state.last_seen[role] = now;
+        }
+        if (state.players.p1 && state.players.p2 && state.status === "waiting") {
+          state.status = "ready_match"; state.last_action_msg = "两位玩家已入场，请双方准备开始！";
+        }
+        return { changed: true, response: json({ role, status: state.status, session_token: token, queue_position: role === "queued" ? state.queue.length : 0 }) };
       });
-      return response;
     } catch (e) { return e instanceof SyntaxError ? bad("请求格式无效") : bad("游戏服务暂不可用", 503); }
+  }
+  if (path === "/api/heartbeat" && method === "POST") {
+    try {
+      const data = await readJson(request, 4_000);
+      const token = typeof data.session_token === "string" ? data.session_token : "";
+      if (!token || token.length > 128) return bad("玩家会话无效", 401);
+      const hash = await tokenHash(token), now = Date.now();
+      return updateGame(env, state => {
+        state.auth ||= { p1: null, p2: null }; state.last_seen ||= { p1: 0, p2: 0 }; state.queue ||= [];
+        for (const slot of ["p1", "p2"]) if (state.auth[slot] === hash) {
+          state.last_seen[slot] = now;
+          return { changed: true, response: json({ role: slot, status: state.status, queue_position: 0 }) };
+        }
+        const entry = state.queue.find(item => item.hash === hash);
+        if (entry) {
+          entry.last_seen = now;
+          for (const slot of ["p1", "p2"]) if (!state.auth[slot]) {
+            state.auth[slot] = hash; state.players[slot] = true; state.last_seen[slot] = now;
+            state.queue = state.queue.filter(item => item.hash !== hash);
+            if (state.players.p1 && state.players.p2 && state.status === "waiting") {
+              state.status = "ready_match"; state.last_action_msg = "两位玩家已入场，请双方准备开始！";
+            }
+            return { changed: true, response: json({ role: slot, status: state.status, queue_position: 0 }) };
+          }
+          return { changed: true, response: json({ role: "queued", status: state.status, queue_position: state.queue.indexOf(entry) + 1 }) };
+        }
+        return { changed: false, response: json({ error: "会话已失效，请重新加入。" }, 401) };
+      });
+    } catch { return bad("心跳请求无效"); }
+  }
+  if (path === "/api/leave" && method === "POST") {
+    try {
+      const data = await readJson(request, 4_000);
+      const token = typeof data.session_token === "string" ? data.session_token : "";
+      if (!token || token.length > 128) return bad("玩家会话无效", 401);
+      const hash = await tokenHash(token);
+      return updateGame(env, state => {
+        state.auth ||= { p1: null, p2: null }; state.players ||= { p1: false, p2: false }; state.last_seen ||= { p1: 0, p2: 0 }; state.queue ||= [];
+        state.queue = state.queue.filter(item => item.hash !== hash);
+        const slot = ["p1", "p2"].find(key => state.auth[key] === hash);
+        if (slot) {
+          state.auth[slot] = null; state.players[slot] = false; state.last_seen[slot] = 0;
+          state.status = "waiting"; state.roles = { p1: null, p2: null };
+          state.match_ready = { p1: false, p2: false }; state.play_ready = { p1: false, p2: false };
+          state.pending_action = null; state.requester = null;
+          // Reset an interrupted match so a replacement player never inherits stale turns.
+          Object.assign(state, createInitialGomokuState());
+          state.auth = { p1: null, p2: null }; state.players = { p1: false, p2: false };
+          state.last_seen = { p1: 0, p2: 0 }; state.queue = [];
+          return { changed: true, response: json({ status: "left" }) };
+        }
+        return { changed: true, response: json({ status: "left" }) };
+      });
+    } catch { return bad("离场请求无效"); }
   }
   if (path === "/api/state" && method === "GET") {
     return updateGame(env, state => {
