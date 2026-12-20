@@ -16,7 +16,7 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
-          grep -Eq 'database_id = "[0-9a-fA-F]{32}"' wrangler.toml
+          grep -Eq 'database_id = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"' wrangler.toml
       - name: Install Wrangler
         run: npm install --global wrangler@4
       - name: Apply remote D1 migrations
