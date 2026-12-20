@@ -1,0 +1,31 @@
+name: Cloudflare Worker Tests
+on:
+  pull_request:
+    paths:
+      - "worker/**"
+      - "migrations/**"
+      - "tests/worker*.test.js"
+      - "wrangler.toml"
+      - ".github/workflows/worker-tests.yml"
+  workflow_dispatch:
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker deployment layout
+        run: |
+          set -eu
+          test -f wrangler.toml
+          test -f worker/index.js
+          test -f worker/gomoku.js
+          test -f public/index.html
+          test -f public/avatar.png
+          test -f public/bg.png
+          test -d public/music
+          test -d migrations
+      - name: Run Worker regression tests
+        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js

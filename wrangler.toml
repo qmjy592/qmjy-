@@ -1,0 +1,20 @@
+name = "qmjy-portal"
+main = "worker/index.js"
+compatibility_date = "2026-12-20"
+keep_vars = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qmjy-portal"
+database_id = "927eba51-0711-4049-a76d-715818ec32da"
+migrations_dir = "migrations"
+
+[vars]
+DEEPSEEK_MODEL = "deepseek-chat"
+
+# Add runtime secrets in the Cloudflare dashboard after the first deployment.
