@@ -8,6 +8,8 @@ on:
       - "worker/**"
       - "migrations/**"
       - "public/**"
+      - "tests/**"
+      - "my_ultimate_portal.py"
       - "wrangler.toml"
       - ".github/workflows/cloudflare.yml"
 jobs:
