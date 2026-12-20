@@ -28,6 +28,7 @@ jobs:
           bash -n tools/cloudflare-setup.sh
           bash -n tools/import-media-to-r2.sh
           python -m py_compile tools/import-public-data.py
+          python -c "import tomllib; tomllib.load(open('wrangler.toml', 'rb'))"
           python -m py_compile my_ultimate_portal.py
           node --check public/gomoku-engine.js
           node --check public/gomoku-local.js
