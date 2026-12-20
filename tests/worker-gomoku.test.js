@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../worker/index.js";
+
+class FakeStatement {
+  constructor(db, sql) { this.db=db; this.sql=sql; this.args=[]; }
+  bind(...args) { this.args=args; return this; }
+  async first() {
+    if (this.sql.startsWith("SELECT state, version FROM gomoku_state")) return this.db.game;
+    if (this.sql.startsWith("SELECT count FROM rate_limits")) return { count:this.db.limits.get(this.args[0])?.count || 0 };
+    return null;
+  }
+  async run() {
+    if (this.sql.startsWith("INSERT INTO rate_limits")) {
+      const [key,windowStart]=this.args;
+      const old=this.db.limits.get(key);
+      this.db.limits.set(key,old && old.windowStart===windowStart
+        ? {windowStart,count:old.count+1}
+        : {windowStart,count:1});
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("INSERT OR IGNORE INTO gomoku_state")) {
+      if (!this.db.game) this.db.game={state:this.args[0],version:0};
+      return {meta:{changes:1}};
+    }
+    if (this.sql.startsWith("UPDATE gomoku_state SET state")) {
+      const [state,version]=this.args;
+      if (this.db.game && this.db.game.version===version) {
+        this.db.game={state,version:version+1};
+        return {meta:{changes:1}};
+      }
+      return {meta:{changes:0}};
+    }
+    throw new Error("Unexpected SQL in test: "+this.sql);
+  }
+}
+class FakeD1 {
+  constructor(){this.game=null;this.limits=new Map();}
+  prepare(sql){return new FakeStatement(this,sql);}
+}
+const env={DB:new FakeD1()};
+const request=(path,body)=>new Request("https://portal.example"+path,{
+  method:"POST",headers:{"content-type":"application/json","CF-Connecting-IP":"192.0.2.10"},body:JSON.stringify(body)
+});
+
+test("Worker issues opaque player tokens and derives roles from token hashes",async()=>{
+  const first=await worker.fetch(request("/api/join",{}),env);
+  assert.equal(first.status,200);
+  const p1=await first.json();
+  assert.equal(p1.role,"p1");
+  assert.equal(typeof p1.session_token,"string");
+  assert.ok(p1.session_token.length>=48);
+
+  const second=await worker.fetch(request("/api/join",{}),env);
+  const p2=await second.json();
+  assert.equal(p2.role,"p2");
+  assert.notEqual(p1.session_token,p2.session_token);
+
+  const spoof=await worker.fetch(request("/api/action",{
+    session_token:p1.session_token,role:"p2",action:"ready_match"
+  }),env);
+  assert.equal(spoof.status,200);
+  const stored=JSON.parse(env.DB.game.state);
+  assert.equal(stored.match_ready.p1,true);
+  assert.equal(stored.match_ready.p2,false);
+  assert.equal(JSON.stringify(stored).includes(p1.session_token),false);
+});
+
+test("Worker refuses player actions without a server-issued token",async()=>{
+  const response=await worker.fetch(request("/api/action",{role:"p1",action:"reset"}),env);
+  assert.equal(response.status,401);
+});
