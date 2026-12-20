@@ -22,6 +22,7 @@ test("Cloudflare's published entry includes the single-screen desktop layout onl
   assert.ok(block, "the desktop dashboard rules must be present in the published asset");
   assert.match(block[1], /@media \(min-width: 769px\)/);
   assert.match(block[1], /grid-template-areas:[\s\S]*"experience hrt social"/);
+  assert.match(block[1], /margin: 112px auto 0/);
   assert.match(block[1], /overflow: hidden/);
   assert.doesNotMatch(block[1], /max-width: 768px/);
   assert.match(config, /directory = "\.\/public"/);
