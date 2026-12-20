@@ -38,6 +38,7 @@ jobs:
           test -s migrations/0002_gomoku_version.sql
           test -s migrations/0003_rate_limits.sql
           test -s migrations/0004_ai_owner_sessions.sql
+          test -s migrations/0005_admin_sessions.sql
           test -s .github/workflows/deploy-cloudflare.yml
           test -s tools/cloudflare-setup.sh
           test -s public/index.html
