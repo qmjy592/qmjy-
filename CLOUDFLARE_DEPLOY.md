@@ -17,7 +17,7 @@ npx wrangler d1 migrations apply qmjy-portal --remote
 npx wrangler deploy
 ```
 
-也可以使用仓库的 GitHub Actions 手动部署工作流；需先在 GitHub 仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 至少需要 Workers Scripts: Edit、D1: Edit、R2 Storage: Edit 权限。
+Termux/本地也可执行 `npm install --global wrangler@4`、`wrangler login`，然后运行 `bash tools/cloudflare-setup.sh`。脚本会创建或复用 D1/R2、提示绑定真实 Database ID、执行 migrations、交互式设置 Worker Secrets 并部署。脚本会先备份原 `wrangler.toml` 到 `build/cloudflare-setup-backup/`。\n\n也可以使用仓库的 GitHub Actions 手动部署工作流；需先在 GitHub 仓库 Secrets 中配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 至少需要 Workers Scripts: Edit、D1: Edit、R2 Storage: Edit 权限。
 
 ## 管理员访问安全
 
