@@ -1399,6 +1399,31 @@ body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{anim
 html { scrollbar-gutter: stable; }
 /* Navigation may scroll internally, but must never move the document viewport. */
 .nav-scroll { overscroll-behavior-x: contain; }
+/* Layout and drawer hardening: keep fixed controls viewport-relative and settings closed until requested. */
+:root{--page-brightness:1;--page-contrast:1;--page-saturate:1}
+.page.active{filter:brightness(var(--page-brightness)) contrast(var(--page-contrast)) saturate(var(--page-saturate))}
+.settings-drawer{
+  right:0!important;
+  transform:translate3d(calc(100% + 24px),0,0)!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s!important;
+  will-change:transform;
+}
+.settings-drawer.open{
+  right:0!important;
+  transform:translate3d(0,0,0)!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+@media(max-width:768px){
+  .container{width:100%;max-width:800px;margin-inline:auto;min-width:0}
+  .page{width:100%;min-width:0;box-sizing:border-box}
+  .nav-bar{left:50%!important;right:auto!important;transform:translate3d(-50%,0,0)!important}
+}
+@media(min-width:769px){
+  .container{margin-left:auto!important;margin-right:auto!important}
+}
 </style>
 </head>
 <body onload="initPage()">
@@ -1534,7 +1559,7 @@ function applySettings(save=true) {
  set('--glass-blur',v.blur+'px'); set('--glass-opacity',(Number(v['glass-opacity'])/100).toString());
  set('--radius',v.radius+'px'); set('--font-size',v['font-size']+'px'); set('--line-height',v['line-height']);
  set('--glass',document.body.classList.contains('dark')?'rgba(45,20,80,'+(Number(v['glass-opacity'])/100)+')':'rgba(255,255,255,'+(Number(v['glass-opacity'])/100)+')');
- document.body.style.filter='brightness('+v.brightness+') contrast('+v.contrast+') saturate('+v.saturate+')';
+ root.style.setProperty('--page-brightness',v.brightness); root.style.setProperty('--page-contrast',v.contrast); root.style.setProperty('--page-saturate',v.saturate);
  document.body.style.fontSize=v['font-size']+'px'; document.body.style.lineHeight=v['line-height'];
  root.style.setProperty('--desktop-content-width',v.resolution==='auto'?'1240px':v.resolution+'px');
  root.style.setProperty('--desktop-ui-scale',Number(v.scale)/100);
