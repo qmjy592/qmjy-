@@ -26,3 +26,15 @@ test("AI difficulty selector contains four levels", () => {
     assert.match(html, new RegExp(`<option value=["']${value}["']`));
   }
 });
+
+test("site settings expose desktop layout, appearance, persistence, and reset controls", () => {
+  for (const id of ["settings-drawer", "setting-resolution", "setting-scale", "setting-glass-opacity", "setting-reduced-motion", "theme-toggle-btn"]) {
+    assert.ok(html.includes(`id="${id}"`), `expected settings control ${id}`);
+  }
+  for (const fn of ["loadSettings", "applySettings", "resetSettings", "toggleDarkMode"]) {
+    assert.match(html, new RegExp(`function ${fn}\\(`));
+  }
+  assert.match(html, /SITE_GLASS_SETTINGS_REFRESH_20261220/);
+  assert.match(html, /qmjy-site-settings/);
+  assert.match(html, /不会修改电脑显示器的系统分辨率/);
+});
