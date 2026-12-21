@@ -69,9 +69,25 @@ async function readJson(request, max = 256_000) {
   if (text.length > max) throw new Error("请求内容过大");
   return JSON.parse(text);
 }
+async function readStaticJson(env, path, fallback) {
+  try {
+    const response = await env.ASSETS.fetch(new Request("https://assets.local" + path));
+    if (!response.ok) return fallback;
+    return await response.json();
+  } catch { return fallback; }
+}
 async function profileGet(env) {
+  const fallback = await readStaticJson(env, "/data/profile.json", DEFAULT_PROFILE);
   const row = await env.DB.prepare("SELECT data FROM profile WHERE id=1").first();
-  return row ? JSON.parse(row.data) : DEFAULT_PROFILE;
+  if (!row) return fallback;
+  let stored;
+  try { stored = JSON.parse(row.data); } catch { stored = {}; }
+  // Keep stored values, but recover fields that were lost or left blank during migration.
+  const merged = { ...fallback };
+  for (const [key, value] of Object.entries(stored || {})) {
+    if (value !== null && value !== undefined && value !== "") merged[key] = value;
+  }
+  return merged;
 }
 async function checkRateLimit(env, request, scope, limit, windowSeconds) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -174,7 +190,9 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/forum/get") {
     const { results } = await env.DB.prepare("SELECT content, COALESCE(legacy_time, strftime('%m月%d日 %H:%M', created_at)) AS time FROM forum_posts ORDER BY id DESC LIMIT 100").all();
-    return json(results || []);
+    if (results?.length) return json(results);
+    // Recover the preserved nine-post snapshot if D1 is empty.
+    return json(await readStaticJson(env, "/data/forum.json", []));
   }
   if (method === "POST" && path === "/forum/post") {
     try {
@@ -218,13 +236,7 @@ async function handle(request, env) {
     } catch (e) { return bad(e.message || "头像保存失败", 503); }
   }
   if (method === "GET" && path === "/music/list") {
-    return json([
-      { name: "アサノマチ 初音ミク - 願い君へ.mp3", file: "二次元/アサノマチ 初音ミク - 願い君へ.mp3", category: "二次元" },
-      { name: "反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a", file: "二次元/反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a", category: "二次元" },
-      { name: "左手Luvsic右手星茶会夜萤火虫和你情霜葬花忘忧谣不染Luv Letter落了白会是什么感觉-哔哩哔哩.m4a", file: "二次元/左手Luvsic右手星茶会夜萤火虫和你情霜葬花忘忧谣不染Luv Letter落了白会是什么感觉-哔哩哔哩.m4a", category: "二次元" },
-      { name: "春風とアルメリア(feat.花隈千冬).mp3", file: "二次元/春風とアルメリア(feat.花隈千冬).mp3", category: "二次元" },
-      { name: "春風とアルメリア(feat.花隈千冬) (1).mp3", file: "春風とアルメリア(feat.花隈千冬) (1).mp3", category: "未分类" }
-    ]);
+    return json(await readStaticJson(env, "/data/music.json", []));
   }
   if (method === "GET" && path.startsWith("/music/file/")) {
     let decoded;
