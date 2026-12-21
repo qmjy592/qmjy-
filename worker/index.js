@@ -1,5 +1,6 @@
 import { createInitialGomokuState, publicGomokuState, applyGomokuAction, expireGomokuTurn } from "./gomoku.js";
 
+// Recovery paths read the preserved public data snapshots when D1 records are absent.
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const DEFAULT_PROFILE = { nickname: "芊茗静语", motto: "欢迎来到我的个人空间", exp: "", hrt: "", bilibili: "", twitter: "", google: "", other: "" };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
