@@ -17,6 +17,7 @@
     } catch (_) { return fallback; }
   }
   async function getProfile() {
+    const fallback = await readJson("./data/profile.json", {});
     let remote = {};
     try {
       const response = await nativeFetch(API_BASE + "/profile/get", { cache: "no-store", mode: "cors" });
@@ -24,23 +25,28 @@
       profileCache = await response.json();
       remote = profileCache || {};
     } catch (_) {
-      if (!profileCache) profileCache = await readJson("./data/profile.json", {});
       remote = profileCache || {};
     }
     let local = {};
     try { local = JSON.parse(localStorage.getItem("qmjy-pages-profile") || "{}"); } catch (_) {}
-    return Object.assign({}, remote, local || {});
+    // Empty stale local/API fields must not blank out the preserved profile snapshot.
+    const merged = { ...(fallback || {}) };
+    for (const source of [remote, local]) {
+      for (const [key, value] of Object.entries(source || {})) {
+        if (value !== null && value !== undefined && value !== "") merged[key] = value;
+      }
+    }
+    return merged;
   }
   async function getForum() {
     try {
       const response = await nativeFetch(API_BASE + "/forum/get", { cache: "no-store", mode: "cors" });
       if (!response.ok) throw new Error("HTTP " + response.status);
       forumCache = await response.json();
-      return forumCache || [];
-    } catch (_) {
-      if (!forumCache) forumCache = await readJson("./data/forum.json", []);
-      return forumCache || [];
-    }
+      if (Array.isArray(forumCache) && forumCache.length) return forumCache;
+    } catch (_) {}
+    if (!forumCache || !forumCache.length) forumCache = await readJson("./data/forum.json", []);
+    return forumCache || [];
   }
   async function getMusic() {
     if (!musicCache) musicCache = await readJson("./data/music.json", []);
