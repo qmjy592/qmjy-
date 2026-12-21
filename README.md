@@ -1,58 +1,52 @@
-# 🌸 芊茗静语的专属空间 (Portal Project)
+# 芊茗静语的专属空间
 
-一个基于 Python 的个人全栈空间，支持 **Linux (PC/服务器)** 与 **Android Termux** 双端运行。包含个人主页、云端 AI 伴侣、音乐盒、五子棋、扫雷及论坛等模块。
+个人主页现以 **GitHub Pages + GitHub Actions** 作为唯一网站托管与发布平台，不再部署 Cloudflare Worker，也不需要独立服务器。
 
-## ✨ 核心功能
-- **🏠 个人主页**：个人资料与统计，支持实时修改。
-- **🤖 AI 伴侣**：云端 API 对话，支持气泡渲染、历史记录、主人/访客模式。
-- **🎵 音乐盒**：本地音乐播放器，支持单曲/列表循环。
-- **🎮 小游戏**：五子棋（联机）、扫雷（单机，含首点保护与空白格自动展开）。
-- **🌐 论坛与媒体**：媒体账号展示及本地帖子存储。
+## 访问地址
 
-## 🛠️ 技术栈
-- **前端**：HTML5 / CSS3 / 原生 JavaScript (渐变主题、毛玻璃特效)
-- **后端**：Python 3 (内置 HTTP Server)
-- **AI**：云端 API (主力)，llama.cpp (本地编译备用)
-- **环境**：Linux (Ubuntu/Debian) 或 Termux
+目标正式地址：**https://qmjy592.github.io/**
 
-## 🚀 部署指南
+GitHub Pages 的个人站点根地址要求仓库名称为 `qmjy592.github.io`。本次迁移 PR 合并后，需要在仓库 **Settings → General → Repository name** 将仓库改名为 `qmjy592.github.io`。之后在 **Settings → Pages** 确认发布来源为 **GitHub Actions**。GitHub 通常会为旧仓库地址保留跳转。
 
-### 1. Linux 环境
-```bash
-sudo apt update && sudo apt install python3 python3-pip python3-venv git cmake build-essential -y
-git clone https://github.com/qmjy592/qmjy-.git && cd qmjy-
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-nohup python3 my_ultimate_portal.py > server.log 2>&1 &
-```
+## 自动发布
 
-2. Termux 环境
+- 发布目录：`public/`
+- 推送到 `main` 后，GitHub Actions 自动构建并部署 Pages。
+- Pull Request 先运行 Portal Validation；测试通过后自动合并。
+- 音乐清单由 `tools/build-music-manifest.mjs` 自动扫描 `public/music/` 生成。
 
-```bash
-pkg update && pkg upgrade -y
-pkg install python git cmake make clang -y
-termux-setup-storage
-cd ~/portal_project && source venv/bin/activate
-pip install -r requirements.txt
-nohup python my_ultimate_portal.py > server.log 2>&1 &
-```
+## 功能边界
 
-启动后，浏览器访问 http://127.0.0.1:8001 即可。
+| 功能 | 静态站点行为 |
+| --- | --- |
+| 个人主页、媒体账号、个人经历、原有 UI | 保留 |
+| 毛玻璃、夜间模式、桌面布局与显示设置 | 保留 |
+| 音乐盒 | 播放仓库中的静态音乐文件 |
+| 扫雷、离线双人五子棋、人机五子棋 | 保留 |
+| 论坛历史帖子 | 保留；新帖子通过 GitHub Issues 提交并读取 |
+| 资料与头像编辑 | 只保存在当前浏览器，不会自动同步给其他访客 |
+| 云端 AI、实时联机五子棋、在线状态 | 停用；Pages 不提供常驻后端 |
+| 音乐上传 | 将文件提交到 `public/music/`，合并后自动更新曲库 |
 
-⚠️ 重要提示
+## 更新公开内容
 
-1. 编译兼容：仓库中的 llama.cpp-master 为手机 ARM64 编译产物，Linux 上无法直接运行。如需在 Linux 使用，请重新执行 cmake -B build && cmake --build build --config Release -j4。
-2. 密钥安全：切勿将云端 API 密钥直接写入代码。请使用 config.json 或环境变量配置，并确保将其加入 .gitignore。
-3. 模型备份：AI 模型 (models/) 和虚拟环境 (venv/) 体积较大，未上传至仓库，请通过网盘等另行备份。
+网页内编辑资料与头像只会写入当前设备的浏览器存储。要更新所有访客看到的公开内容，需要在 GitHub 编辑并提交：
 
-📜 版权声明 (Copyright)
+- `public/data/profile.json`：公开个人资料与媒体账号
+- `public/avatar.png`：公开头像
+- `public/music/`：音乐文件
 
-中文说明：
-Copyright (c) 2024 卢清茗 (芊茗静语). All Rights Reserved.
-未经作者明确书面许可，禁止任何形式的修改、分发、商用。仅供个人查看和演示使用。
+论坛新帖使用 GitHub Issues，访客需要登录 GitHub。公开仓库 Issues 会显示在论坛页面；若 GitHub API 不可访问或触及速率限制，页面会继续显示历史帖子。
 
-English Version:
-Copyright (c) 2024 Lu Qingming (Qianming Jingyu). All Rights Reserved.
-No unauthorized copying, modification, distribution, or commercial use is permitted without explicit written permission from the author. This repository is made public for viewing and demonstration purposes only.
+## 目录
 
-(任何未经授权的使用、复制或分发行为都将被视为违反版权法，并保留追究法律责任的权利。)
+- `public/`：GitHub Pages 发布内容
+- `public/data/`：公开资料、论坛历史数据和音乐清单
+- `worker/`、`migrations/`、`wrangler.toml`：旧后端源码与迁移记录，仅供历史参考，不再自动部署
+- `tests/`：旧后端回归与 Pages 测试
+
+## 安全说明
+
+旧版本 Python 服务曾在源码中硬编码第三方 AI API 密钥。当前源码会从环境变量读取密钥，但 Git 历史仍可能保留旧值。必须在相应服务商控制台撤销旧密钥并重新生成；删除当前文件中的密钥不能让历史提交中的密钥失效。
+
+不要将 GitHub Token、管理员密码或第三方 API 密钥写入网页、仓库文件或工作流日志。
