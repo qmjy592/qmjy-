@@ -47,3 +47,16 @@ test("music manifest points to included static audio files", async () => {
     await read("public/music/" + track.file);
   }
 });
+
+
+test("Worker preserves the original forum snapshot alongside new posts", async () => {
+  const worker = await read("worker/index.js");
+  assert.match(worker, /const snapshot = await readStaticJson\(env, "\/data\/forum\.json", \[\]\);[\s\S]*?return json\(\[\.\.\.\(results \|\| \[\]\), \.\.\.\(Array\.isArray\(snapshot\) \? snapshot : \[\]\)\]/);
+});
+
+test("Worker statistics are derived from preserved forum and music data", async () => {
+  const worker = await read("worker/index.js");
+  assert.match(worker, /const tracks = await readStaticJson\(env, "\/data\/music\.json", \[\]\);/);
+  assert.match(worker, /songs, posts: databasePosts \+ snapshotPosts/);
+  assert.doesNotMatch(worker, /songs: 5, posts: row\?\.posts \|\| 0/);
+});

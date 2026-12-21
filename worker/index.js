@@ -191,9 +191,9 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/forum/get") {
     const { results } = await env.DB.prepare("SELECT content, COALESCE(legacy_time, strftime('%m月%d日 %H:%M', created_at)) AS time FROM forum_posts ORDER BY id DESC LIMIT 100").all();
-    if (results?.length) return json(results);
-    // Recover the preserved nine-post snapshot if D1 is empty.
-    return json(await readStaticJson(env, "/data/forum.json", []));
+    const snapshot = await readStaticJson(env, "/data/forum.json", []);
+    // Keep the preserved posts visible after the first new D1 post is published.
+    return json([...(results || []), ...(Array.isArray(snapshot) ? snapshot : [])].slice(0, 100));
   }
   if (method === "POST" && path === "/forum/post") {
     try {
@@ -207,7 +207,12 @@ async function handle(request, env) {
   }
   if (method === "GET" && path === "/stats/get") {
     const row = await env.DB.prepare("SELECT COUNT(*) AS posts FROM forum_posts").first();
-    return json({ days: 0, songs: 5, posts: row?.posts || 0 });
+    const snapshot = await readStaticJson(env, "/data/forum.json", []);
+    const tracks = await readStaticJson(env, "/data/music.json", []);
+    const snapshotPosts = Array.isArray(snapshot) ? snapshot.length : 0;
+    const databasePosts = Number(row?.posts || 0);
+    const songs = Array.isArray(tracks) ? tracks.length : 0;
+    return json({ days: 0, songs, posts: databasePosts + snapshotPosts });
   }
   if (method === "GET" && path === "/avatar") {
     try {
