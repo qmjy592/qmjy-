@@ -16,6 +16,9 @@ test("Pages entry point loads the static adapter", async () => {
   assert.match(adapter, /window\.checkPassword/);
   assert.match(adapter, /forum\/post/);
   assert.match(adapter, /upload_avatar/);
+  assert.match(adapter, /qmjy-pages-avatar/);
+  assert.match(adapter, /qmjy-pages-profile/);
+  assert.match(adapter, /syncLegacyAvatar/);
   assert.doesNotThrow(() => new vm.Script(adapter), "Pages adapter must be valid JavaScript");
 });
 
