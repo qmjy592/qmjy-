@@ -108,7 +108,8 @@
       const twitter = String(p.twitter || "").trim().replace(/^@/, "");
       const email = String(p.google || "").trim();
       const other = String(p.other || "").trim();
-      addSocial(grid, "哔哩哔哩", "📺", bilibili, bilibili ? "https://space.bilibili.com/" + encodeURIComponent(bilibili) : "");
+      const bilibiliUrl = /^https?:\/\//i.test(bilibili) ? bilibili : (bilibili ? "https://space.bilibili.com/" + encodeURIComponent(bilibili) : "");
+      addSocial(grid, "哔哩哔哩", "📺", bilibili, bilibiliUrl);
       addSocial(grid, "Twitter / X", "𝕏", twitter, twitter ? "https://twitter.com/" + encodeURIComponent(twitter) : "");
       addSocial(grid, "邮箱", "✉️", email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "mailto:" + email : "");
       addSocial(grid, "其他", "🔗", other, /^https?:\/\//i.test(other) ? other : "");
