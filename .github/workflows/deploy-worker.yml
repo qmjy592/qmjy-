@@ -36,7 +36,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Sync DeepSeek API secret to Cloudflare Worker
-        if: ${{ secrets.DEEPSEEK_API_KEY != '' }}
         shell: bash
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -44,7 +43,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          printf '%s' "$DEEPSEEK_API_KEY" | npx --yes wrangler@4 secret put DEEPSEEK_API_KEY --name qmjy-portal
+          if [ -n "$DEEPSEEK_API_KEY" ]; then
+            printf '%s' "$DEEPSEEK_API_KEY" | npx --yes wrangler@4 secret put DEEPSEEK_API_KEY --name qmjy-portal
+          else
+            echo "::warning::DEEPSEEK_API_KEY is not configured in GitHub Actions Secrets; skipping Worker secret sync."
+          fi
       - name: Deploy Worker and static assets
         run: npx --yes wrangler@4 deploy
         env:
