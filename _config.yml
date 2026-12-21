@@ -1,0 +1,5 @@
+# GitHub Pages uses Jekyll for branch-based builds.
+# Keep the vendored llama.cpp source tree out of the site renderer;
+# it contains Markdown templates with literal Liquid delimiters.
+exclude:
+  - llama.cpp-master
