@@ -1,35 +1,40 @@
-name: Cloudflare Worker Tests
+name: Portal Validation
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: worker-tests-${{ github.event.pull_request.number || github.ref }}
+  group: portal-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  worker-tests:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate Worker deployment layout
+      - name: Validate static site structure
         run: |
           set -eu
-          test -f wrangler.toml
-          test -f worker/index.js
-          test -f worker/gomoku.js
           test -f public/index.html
+          test -f public/github-pages.js
           test -f public/avatar.png
-          test -f public/bg.png
+          test -f public/.nojekyll
           test -d public/music
-          test -d migrations
-      - name: Run Worker regression tests
-        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js tests/gomoku-ui.test.js
+          test -f public/data/profile.json
+          test -f public/data/forum.json
+          test -f public/data/music.json
+          test -f tools/build-music-manifest.mjs
+      - name: Build music manifest
+        run: node tools/build-music-manifest.mjs
+      - name: Run regression and Pages tests
+        run: node --experimental-default-type=module --test tests/worker.test.js tests/worker-gomoku.test.js tests/gomoku-ui.test.js tests/pages-site.test.js

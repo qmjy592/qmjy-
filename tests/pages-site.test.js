@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = file => readFile(path.join(root, file), "utf8");
+
+test("Pages entry point loads the static adapter", async () => {
+  const html = await read("public/index.html");
+  const adapter = await read("public/github-pages.js");
+  assert.match(html, /src=["']\.\/github-pages\.js["']/);
+  assert.match(adapter, /GitHub Pages/);
+});
+
+test("static profile and forum snapshots are valid JSON", async () => {
+  const profile = JSON.parse(await read("public/data/profile.json"));
+  const forum = JSON.parse(await read("public/data/forum.json"));
+  assert.equal(typeof profile, "object");
+  assert.ok(!Array.isArray(profile));
+  assert.ok(Array.isArray(forum));
+});
+
+test("music manifest points to included static audio files", async () => {
+  const tracks = JSON.parse(await read("public/data/music.json"));
+  assert.ok(Array.isArray(tracks));
+  assert.ok(tracks.length > 0);
+  for (const track of tracks) {
+    assert.ok(typeof track.name === "string" && track.name.length > 0);
+    assert.ok(typeof track.file === "string" && !track.file.startsWith("/") && !track.file.includes(".."));
+    await read("public/music/" + track.file);
+  }
+});

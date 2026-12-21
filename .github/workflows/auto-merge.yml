@@ -2,7 +2,7 @@ name: Auto Merge Passed Pull Requests
 
 on:
   workflow_run:
-    workflows: ["Cloudflare Worker Tests"]
+    workflows: ["Portal Validation"]
     types: [completed]
 
 permissions:
@@ -29,31 +29,17 @@ jobs:
               core.info("Not a feature branch; skipping.");
               return;
             }
-
             const { data: prs } = await github.rest.pulls.list({
-              owner,
-              repo,
-              state: "open",
-              head: owner + ":" + branch,
-              per_page: 100
+              owner, repo, state: "open", head: owner + ":" + branch, per_page: 100
             });
-
             const pr = prs.find(item =>
-              item.base.ref === "main" &&
-              item.head.sha === run.head_sha &&
-              !item.draft
+              item.base.ref === "main" && item.head.sha === run.head_sha && !item.draft
             );
-
             if (!pr) {
               core.info("No open, ready PR matching the exact tested commit; skipping.");
               return;
             }
-
             await github.rest.pulls.merge({
-              owner,
-              repo,
-              pull_number: pr.number,
-              merge_method: "squash",
-              sha: run.head_sha
+              owner, repo, pull_number: pr.number, merge_method: "squash", sha: run.head_sha
             });
-            core.notice("Merged PR #" + pr.number + " after its test workflow passed.");
+            core.notice("Merged PR #" + pr.number + " after Portal Validation passed.");
