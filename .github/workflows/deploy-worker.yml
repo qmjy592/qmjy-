@@ -65,11 +65,14 @@ jobs:
           done
           node -e 'const h=require("./build/worker-smoke/health.json"); if(h.status!=="ok" || h.database!=="ok") throw new Error("Worker health or D1 check failed: "+JSON.stringify(h));'
           curl -fsS "$base/profile/get" -o build/worker-smoke/profile.json
-          node -e 'const p=require("./build/worker-smoke/profile.json"); if(typeof p.nickname!=="string" || !p.nickname) throw new Error("Profile API returned no nickname");'
+          node -e 'const p=require("./build/worker-smoke/profile.json"); for(const k of ["nickname","cn_name","jp_name","birth","mbti","bilibili","twitter","google"]) if(typeof p[k]!=="string" || !p[k]) throw new Error("Profile recovery missing field: "+k); console.log("Profile fields PASS");'
           curl -fsS "$base/forum/get" -o build/worker-smoke/forum.json
-          node -e 'const p=require("./build/worker-smoke/forum.json"); if(!Array.isArray(p)) throw new Error("Forum API did not return an array");'
+          node -e 'const p=require("./build/worker-smoke/forum.json"); if(!Array.isArray(p) || p.length<9) throw new Error("Forum recovery incomplete: "+(p?.length||0)+" posts"); console.log("Forum posts:",p.length);'
+          curl -fsS "$base/music/list" -o build/worker-smoke/music.json
+          node -e 'const p=require("./build/worker-smoke/music.json"); if(!Array.isArray(p) || p.length<6) throw new Error("Music catalog incomplete: "+(p?.length||0)+" tracks"); console.log("Music tracks:",p.length);'
           curl -fsS "$base/avatar" -o build/worker-smoke/avatar.bin
           test -s build/worker-smoke/avatar.bin
+          echo "Avatar asset PASS"
           curl -fsS "$base/api/state" -o build/worker-smoke/gomoku.json
           node -e 'const g=require("./build/worker-smoke/gomoku.json"); if(!Array.isArray(g.board) || g.board.length!==15) throw new Error("Gomoku API state is invalid");'
           curl -fsS -D build/worker-smoke/headers.txt -H "Origin: https://qmjy1.github.io" "$base/health" -o /dev/null
