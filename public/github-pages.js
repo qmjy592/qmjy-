@@ -17,15 +17,19 @@
     } catch (_) { return fallback; }
   }
   async function getProfile() {
+    let remote = {};
     try {
       const response = await nativeFetch(API_BASE + "/profile/get", { cache: "no-store", mode: "cors" });
       if (!response.ok) throw new Error("HTTP " + response.status);
       profileCache = await response.json();
-      return profileCache || {};
+      remote = profileCache || {};
     } catch (_) {
       if (!profileCache) profileCache = await readJson("./data/profile.json", {});
-      return profileCache || {};
+      remote = profileCache || {};
     }
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem("qmjy-pages-profile") || "{}"); } catch (_) {}
+    return Object.assign({}, remote, local || {});
   }
   async function getForum() {
     try {
@@ -102,7 +106,8 @@
     const avatar = document.getElementById("home-avatar-img");
     if (avatar) {
       avatar.onerror = () => { avatar.onerror = null; avatar.src = new URL("./avatar.png", document.baseURI).href; };
-      avatar.src = API_BASE + "/avatar?v=" + Date.now();
+      const legacyAvatar = localStorage.getItem("qmjy-pages-avatar");
+      avatar.src = legacyAvatar || (API_BASE + "/avatar?v=" + Date.now());
     }
     const grid = document.getElementById("social-links");
     if (grid) {
@@ -152,6 +157,7 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "资料保存失败");
       profileCache = updated;
+      localStorage.removeItem("qmjy-pages-profile");
       await loadProfile(); closeProfileModal(); showToast("资料已同步到服务器。");
     } catch (error) { showToast(error.message || "资料保存失败"); }
   };
@@ -174,11 +180,31 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "账号保存失败");
       profileCache = p;
+      localStorage.removeItem("qmjy-pages-profile");
       await loadProfile(); closeAccountsModal(); showToast("媒体账号已同步到服务器。");
     } catch (error) { showToast(error.message || "账号保存失败"); }
   };
+  async function syncLegacyAvatar() {
+    const legacyAvatar = localStorage.getItem("qmjy-pages-avatar");
+    if (!legacyAvatar) return false;
+    const response = await window.fetch("/upload_avatar", {
+      method: "POST",
+      headers: { "X-Admin-Token": sessionStorage.getItem("admin_token") || "" },
+      body: legacyAvatar
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "旧头像同步失败");
+    localStorage.removeItem("qmjy-pages-avatar");
+    const avatar = document.getElementById("home-avatar-img");
+    if (avatar) avatar.src = API_BASE + "/avatar?v=" + Date.now();
+    return true;
+  }
   window.requestEditAvatar = async function() {
-    if (await window.checkPassword()) document.getElementById("avatar-input")?.click();
+    if (!(await window.checkPassword())) return;
+    try {
+      if (await syncLegacyAvatar()) showToast("已恢复旧设备头像并同步到服务器。");
+    } catch (error) { showToast(error.message || "旧头像同步失败"); }
+    document.getElementById("avatar-input")?.click();
   };
   window.uploadAvatar = function(event) {
     const file = event?.target?.files?.[0]; if (!file) return;
@@ -195,6 +221,7 @@
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "头像上传失败");
+        localStorage.removeItem("qmjy-pages-avatar");
         const avatar = document.getElementById("home-avatar-img");
         if (avatar) avatar.src = API_BASE + "/avatar?v=" + Date.now();
         showToast("头像已上传并同步到服务器。");
