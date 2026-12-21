@@ -78,6 +78,16 @@
     const el = document.getElementById(id);
     if (el) el.textContent = value == null ? "" : String(value);
   };
+
+  // The profile modal references this handler inline; define it in the Pages adapter.
+  window.toggleCustomGender = function() {
+    const select = document.getElementById("edit-gender");
+    const custom = document.getElementById("edit-gender-custom");
+    if (!select || !custom) return;
+    const visible = select.value === "其他";
+    custom.style.display = visible ? "block" : "none";
+    custom.setAttribute("aria-hidden", visible ? "false" : "true");
+  };
   function addSocial(container, label, icon, value, href) {
     const card = document.createElement(href ? "a" : "div");
     card.className = "social-item";
