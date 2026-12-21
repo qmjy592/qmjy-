@@ -35,6 +35,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy Worker and static assets
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Sync DeepSeek API secret to Cloudflare Worker
         shell: bash
         env:
@@ -48,11 +53,6 @@ jobs:
           else
             echo "::warning::DEEPSEEK_API_KEY is not configured in GitHub Actions Secrets; skipping Worker secret sync."
           fi
-      - name: Deploy Worker and static assets
-        run: npx --yes wrangler@4 deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Smoke test deployed backend
         shell: bash
         run: |
@@ -74,9 +74,15 @@ jobs:
           node -e 'const g=require("./build/worker-smoke/gomoku.json"); if(!Array.isArray(g.board) || g.board.length!==15) throw new Error("Gomoku API state is invalid");'
           curl -fsS -D build/worker-smoke/headers.txt -H "Origin: https://qmjy1.github.io" "$base/health" -o /dev/null
           grep -qi "access-control-allow-origin: https://qmjy1.github.io" build/worker-smoke/headers.txt
-          ai_status="$(curl -sS -o build/worker-smoke/ai.json -w "%{http_code}" -X POST "$base/ai/start")"
-          if [ "$ai_status" = "200" ]; then
-            node -e 'const a=require("./build/worker-smoke/ai.json"); if(a.status!=="cloud_ready") throw new Error("Unexpected AI readiness response");'
-          else
-            echo "::warning::AI endpoint returned HTTP $ai_status; verify the DEEPSEEK_API_KEY Worker secret."
+          ai_status=""
+          for attempt in {1..10}; do
+            ai_status="$(curl -sS -o build/worker-smoke/ai.json -w "%{http_code}" -X POST "$base/ai/start")"
+            [ "$ai_status" = "200" ] && break
+            sleep 3
+          done
+          if [ "$ai_status" != "200" ]; then
+            echo "::error::AI readiness check failed with HTTP $ai_status."
+            cat build/worker-smoke/ai.json
+            exit 1
           fi
+          node -e 'const a=require("./build/worker-smoke/ai.json"); if(a.status!=="cloud_ready") throw new Error("AI is not cloud_ready: "+JSON.stringify(a));'
