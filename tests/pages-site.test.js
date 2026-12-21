@@ -30,7 +30,7 @@ test("static profile and forum snapshots are valid JSON", async () => {
 test("Worker excludes the single oversized audio asset without deleting the Pages copy", async () => {
   const ignore = await read("public/.assetsignore");
   const htmlAudio = "music/二次元/反乌托邦听完本期全版本你一定会发出天才的感叹-哔哩哔哩.m4a";
-  assert.ok(ignore.split(/\\r?\\n/).includes(htmlAudio));
+  assert.ok(ignore.split(/\r?\n/).includes(htmlAudio));
   await read("public/" + htmlAudio);
 });
 
