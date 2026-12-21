@@ -191,22 +191,31 @@ async function handle(request, env) {
     return json({ days: 0, songs: 5, posts: row?.posts || 0 });
   }
   if (method === "GET" && path === "/avatar") {
+    try {
+      const row = await env.DB.prepare("SELECT content_type, data FROM site_assets WHERE asset_key='avatar'").first();
+      if (row?.data) return new Response(row.data, { headers: {
+        "content-type": row.content_type || "image/png",
+        "cache-control": "public, max-age=60"
+      }});
+    } catch {}
     return env.ASSETS.fetch(new Request(new URL("/avatar.png", request.url)));
   }
   if (method === "POST" && path === "/upload_avatar") {
     const denied = await requireAdmin(request, env); if (denied) return denied;
     try {
       const contentLength = Number(request.headers.get("content-length") || 0);
-      if (contentLength > 7_000_000) return bad("头像不能超过 5 MB");
+      if (contentLength > 2_100_000) return bad("头像不能超过 1.5 MB");
       const raw = await request.text();
-      if (raw.length > 7_000_000) return bad("头像不能超过 5 MB");
+      if (raw.length > 2_100_000) return bad("头像不能超过 1.5 MB");
       const match = raw.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
       if (!match) return bad("仅支持 PNG、JPEG、WebP 图片");
       const binary = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
-      if (binary.byteLength > 5_000_000) return bad("头像不能超过 5 MB");
+      if (!binary.byteLength || binary.byteLength > 1_500_000) return bad("头像不能超过 1.5 MB");
       const type = match[1] === "jpeg" ? "image/jpeg" : match[1] === "webp" ? "image/webp" : "image/png";
-      return json({ error: "当前免费部署使用仓库静态资源，头像上传已关闭；请通过 GitHub 更新 public/avatar.svg。" }, 501);
-    } catch (e) { return bad(e.message); }
+      await env.DB.prepare("INSERT INTO site_assets(asset_key,content_type,data) VALUES('avatar',?,?) ON CONFLICT(asset_key) DO UPDATE SET content_type=excluded.content_type,data=excluded.data,updated_at=CURRENT_TIMESTAMP")
+        .bind(type, binary).run();
+      return json({ status: "ok" });
+    } catch (e) { return bad(e.message || "头像保存失败", 503); }
   }
   if (method === "GET" && path === "/music/list") {
     return json([
@@ -234,7 +243,7 @@ async function handle(request, env) {
     // Oversized tracks are excluded from Workers Static Assets at deploy time.
     // Fetch only a missing/SPA-fallback track from this repository's raw file URL.
     const media = !asset.ok || assetType.includes("text/html")
-      ? await fetch(new Request("https://raw.githubusercontent.com/qmjy592/qmjy-/main/public/music/" + encodedPath, { headers }))
+      ? await fetch(new Request("https://raw.githubusercontent.com/qmjy1/qmjy1.github.io/main/public/music/" + encodedPath, { headers }))
       : asset;
     if (!media.ok) return media;
     const contentType = ext === "m4a" ? "audio/mp4" : ext === "ogg" ? "audio/ogg" : ext === "wav" ? "audio/wav" : "audio/mpeg";
@@ -439,4 +448,21 @@ async function handle(request, env) {
   if (path.startsWith("/api/")) return bad("API 不存在", 404);
   return env.ASSETS.fetch(request);
 }
-export default { fetch: handle };
+const SITE_ORIGIN = "https://qmjy1.github.io";
+function addCors(request, response) {
+  const headers = new Headers(response.headers);
+  if (request.headers.get("Origin") === SITE_ORIGIN) {
+    headers.set("access-control-allow-origin", SITE_ORIGIN);
+    headers.append("vary", "Origin");
+  }
+  headers.set("access-control-allow-methods", "GET,POST,OPTIONS");
+  headers.set("access-control-allow-headers", "content-type,x-admin-token");
+  headers.set("access-control-max-age", "86400");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+export default {
+  async fetch(request, env, ctx) {
+    const response = await handle(request, env, ctx);
+    return addCors(request, response);
+  }
+};

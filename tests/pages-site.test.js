@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import vm from "node:vm";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = file => readFile(path.join(root, file), "utf8");
@@ -11,7 +12,11 @@ test("Pages entry point loads the static adapter", async () => {
   const html = await read("public/index.html");
   const adapter = await read("public/github-pages.js");
   assert.match(html, /src=["']\.\/github-pages\.js["']/);
-  assert.match(adapter, /GitHub Pages/);
+  assert.match(adapter, /https:\/\/qmjy-portal\.qmjy\.workers\.dev/);
+  assert.match(adapter, /window\.checkPassword/);
+  assert.match(adapter, /forum\/post/);
+  assert.match(adapter, /upload_avatar/);
+  assert.doesNotThrow(() => new vm.Script(adapter), "Pages adapter must be valid JavaScript");
 });
 
 test("static profile and forum snapshots are valid JSON", async () => {

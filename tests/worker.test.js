@@ -12,6 +12,16 @@ test("health endpoint reports degraded status when D1 and R2 are not configured"
   assert.equal((await response.json()).status, "degraded");
 });
 
+test("Cloudflare API responds to Pages CORS preflight requests", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/forum/post", {
+    method: "OPTIONS",
+    headers: { Origin: "https://qmjy1.github.io", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type" }
+  }), env);
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://qmjy1.github.io");
+  assert.match(response.headers.get("access-control-allow-headers") || "", /x-admin-token/i);
+});
+
 test("unknown API paths return JSON 404 instead of the SPA document", async () => {
   const response = await worker.fetch(new Request("https://portal.example/api/not-real"), env);
   assert.equal(response.status, 404);
@@ -101,5 +111,5 @@ test("oversized music tracks fall back to the repository and preserve byte range
   assert.equal(response.status, 206);
   assert.equal(await response.text(), "audio-range");
   assert.equal(upstreamRange, "bytes=0-10");
-  assert.ok(upstreamUrl.includes("raw.githubusercontent.com/qmjy592/qmjy-/main/public/music/"));
+  assert.ok(upstreamUrl.includes("raw.githubusercontent.com/qmjy1/qmjy1.github.io/main/public/music/"));
 });
