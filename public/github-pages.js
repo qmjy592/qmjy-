@@ -48,7 +48,7 @@
     catch (_) { return nativeFetch(input, init); }
     if (url.origin !== location.origin) return nativeFetch(input, init);
     const method = String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
-    const path = url.pathname.replace(/\\/+$/, "") || "/";
+    const path = url.pathname.replace(/\/+$/, "") || "/";
     if (method === "GET" && path.endsWith("/music/list")) return json(await getMusic());
     const backend = path.endsWith("/profile/get") || path.endsWith("/profile/update") ||
       path.endsWith("/forum/get") || path.endsWith("/forum/post") ||
