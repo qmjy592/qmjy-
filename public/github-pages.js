@@ -100,7 +100,10 @@
     }
     if (typeof toggleCustomGender === "function") toggleCustomGender();
     const avatar = document.getElementById("home-avatar-img");
-    if (avatar) avatar.src = API_BASE + "/avatar?v=" + Date.now();
+    if (avatar) {
+      avatar.onerror = () => { avatar.onerror = null; avatar.src = new URL("./avatar.png", document.baseURI).href; };
+      avatar.src = API_BASE + "/avatar?v=" + Date.now();
+    }
     const grid = document.getElementById("social-links");
     if (grid) {
       grid.replaceChildren();
