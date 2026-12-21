@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import vm from "node:vm";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = file => readFile(path.join(root, file), "utf8");
@@ -15,6 +16,7 @@ test("Pages entry point loads the static adapter", async () => {
   assert.match(adapter, /window\.checkPassword/);
   assert.match(adapter, /forum\/post/);
   assert.match(adapter, /upload_avatar/);
+  assert.doesNotThrow(() => new vm.Script(adapter), "Pages adapter must be valid JavaScript");
 });
 
 test("static profile and forum snapshots are valid JSON", async () => {
