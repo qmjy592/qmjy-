@@ -40,3 +40,30 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test deployed backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://qmjy-portal.qmjy.workers.dev"
+          mkdir -p build/worker-smoke
+          for attempt in {1..10}; do
+            if curl -fsS "$base/health" -o build/worker-smoke/health.json; then break; fi
+            sleep 3
+          done
+          node -e 'const h=require("./build/worker-smoke/health.json"); if(h.status!=="ok" || h.database!=="ok") throw new Error("Worker health or D1 check failed: "+JSON.stringify(h));'
+          curl -fsS "$base/profile/get" -o build/worker-smoke/profile.json
+          node -e 'const p=require("./build/worker-smoke/profile.json"); if(typeof p.nickname!=="string" || !p.nickname) throw new Error("Profile API returned no nickname");'
+          curl -fsS "$base/forum/get" -o build/worker-smoke/forum.json
+          node -e 'const p=require("./build/worker-smoke/forum.json"); if(!Array.isArray(p)) throw new Error("Forum API did not return an array");'
+          curl -fsS "$base/avatar" -o build/worker-smoke/avatar.bin
+          test -s build/worker-smoke/avatar.bin
+          curl -fsS "$base/api/state" -o build/worker-smoke/gomoku.json
+          node -e 'const g=require("./build/worker-smoke/gomoku.json"); if(!Array.isArray(g.board) || g.board.length!==15) throw new Error("Gomoku API state is invalid");'
+          curl -fsS -D build/worker-smoke/headers.txt -H "Origin: https://qmjy1.github.io" "$base/health" -o /dev/null
+          grep -qi "access-control-allow-origin: https://qmjy1.github.io" build/worker-smoke/headers.txt
+          ai_status="$(curl -sS -o build/worker-smoke/ai.json -w "%{http_code}" -X POST "$base/ai/start")"
+          if [ "$ai_status" = "200" ]; then
+            node -e 'const a=require("./build/worker-smoke/ai.json"); if(a.status!=="cloud_ready") throw new Error("Unexpected AI readiness response");'
+          else
+            echo "::warning::AI endpoint returned HTTP $ai_status; verify the DEEPSEEK_API_KEY Worker secret."
+          fi
