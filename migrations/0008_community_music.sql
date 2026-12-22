@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS community_music (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  file TEXT NOT NULL UNIQUE,
+  category TEXT NOT NULL DEFAULT '未分类',
+  mime TEXT NOT NULL,
+  sha256 TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_community_music_created ON community_music(created_at DESC);
