@@ -5,7 +5,26 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const musicRoot = path.join(root, "public", "music");
 const outputDir = path.join(root, "public", "data");
-const extensions = new Set([".mp3", ".m4a", ".ogg", ".wav"]);
+const mimeTypes = {
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".aac": "audio/aac",
+  ".wav": "audio/wav",
+  ".wave": "audio/wav",
+  ".flac": "audio/flac",
+  ".ogg": "audio/ogg",
+  ".oga": "audio/ogg",
+  ".opus": "audio/ogg; codecs=opus",
+  ".aif": "audio/aiff",
+  ".aiff": "audio/aiff",
+  ".caf": "audio/x-caf",
+  ".3gp": "audio/3gpp",
+  ".amr": "audio/amr",
+  ".weba": "audio/webm",
+  ".webm": "audio/webm"
+};
+const extensions = new Set(Object.keys(mimeTypes));
 
 async function walk(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -18,7 +37,8 @@ async function walk(directory) {
       files.push({
         name: path.basename(entry.name, path.extname(entry.name)),
         file: relative,
-        category: path.dirname(relative) === "." ? "未分类" : path.dirname(relative)
+        category: path.dirname(relative) === "." ? "未分类" : path.dirname(relative),
+        mime: mimeTypes[path.extname(entry.name).toLowerCase()]
       });
     }
   }
