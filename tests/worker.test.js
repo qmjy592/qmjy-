@@ -113,3 +113,16 @@ test("oversized music tracks fall back to the repository and preserve byte range
   assert.equal(upstreamRange, "bytes=0-10");
   assert.ok(upstreamUrl.includes("raw.githubusercontent.com/qmjy1/qmjy1.github.io/main/public/music/"));
 });
+
+
+test("music file endpoint accepts mobile-browser audio formats and returns their MIME types", async () => {
+  const cases = [["track.flac", "audio/flac"], ["track.aac", "audio/aac"], ["track.opus", "audio/ogg; codecs=opus"], ["track.aiff", "audio/aiff"], ["track.caf", "audio/x-caf"], ["track.amr", "audio/amr"]];
+  for (const [file, expectedType] of cases) {
+    const response = await worker.fetch(new Request("https://portal.example/music/file/" + file), {
+      ...env,
+      ASSETS: { fetch: async () => new Response("audio-bytes", { headers: { "content-type": "application/octet-stream" } }) }
+    });
+    assert.equal(response.status, 200, file);
+    assert.equal(response.headers.get("content-type"), expectedType, file);
+  }
+});
