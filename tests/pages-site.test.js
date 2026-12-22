@@ -71,3 +71,14 @@ test("music catalog builder includes common Android and Apple browser audio cont
   assert.match(adapter, /canPlayType\(mime\)/);
   assert.match(adapter, /下载原文件/);
 });
+
+
+test("music upload UI sends files to the public persistent upload API", async () => {
+  const adapter = await read("public/github-pages.js");
+  assert.match(adapter, /window\.fetch\("\/music\/upload\?/);
+  assert.match(adapter, /body: file/);
+  assert.match(adapter, /musicCache = null/);
+  const worker = await read("worker/index.js");
+  assert.match(worker, /INSERT INTO community_music/);
+  assert.doesNotMatch(worker.slice(worker.indexOf('if (method === "POST" && path === "\/music\/upload")'), worker.indexOf('if (method === "POST" && path === "\/ai\/owner-login")')), /requireAdmin/);
+});
