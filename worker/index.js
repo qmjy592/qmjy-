@@ -251,7 +251,7 @@ async function handle(request, env) {
     if (!segments.length || segments.length > 3 || segments.some(part => !part || part === "." || part === ".." || /[\\\\]/.test(part))) return bad("文件路径无效");
     const filename = segments[segments.length - 1];
     const ext = filename.split(".").pop().toLowerCase();
-    if (!["mp3", "m4a", "wav", "ogg"].includes(ext)) return bad("音乐格式不支持");
+    if (!["mp3", "m4a", "mp4", "aac", "wav", "wave", "flac", "ogg", "oga", "opus", "aif", "aiff", "caf", "3gp", "amr", "weba", "webm"].includes(ext)) return bad("音乐格式不支持");
     const encodedPath = segments.map(encodeURIComponent).join("/");
     const headers = new Headers();
     const range = request.headers.get("range");
@@ -264,7 +264,8 @@ async function handle(request, env) {
       ? await fetch(new Request("https://raw.githubusercontent.com/qmjy1/qmjy1.github.io/main/public/music/" + encodedPath, { headers }))
       : asset;
     if (!media.ok) return media;
-    const contentType = ext === "m4a" ? "audio/mp4" : ext === "ogg" ? "audio/ogg" : ext === "wav" ? "audio/wav" : "audio/mpeg";
+    const contentTypes = { mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", wav: "audio/wav", wave: "audio/wav", flac: "audio/flac", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg; codecs=opus", aif: "audio/aiff", aiff: "audio/aiff", caf: "audio/x-caf", "3gp": "audio/3gpp", amr: "audio/amr", weba: "audio/webm", webm: "audio/webm" };
+    const contentType = contentTypes[ext] || "application/octet-stream";
     const responseHeaders = new Headers(media.headers);
     responseHeaders.set("content-type", contentType);
     responseHeaders.set("cache-control", "public, max-age=3600");
