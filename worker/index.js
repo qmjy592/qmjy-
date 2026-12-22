@@ -242,7 +242,11 @@ async function handle(request, env) {
     } catch (e) { return bad(e.message || "头像保存失败", 503); }
   }
   if (method === "GET" && path === "/music/list") {
-    return json(await readStaticJson(env, "/data/music.json", []));
+    const snapshot = await readStaticJson(env, "/data/music.json", []);
+    try {
+      const { results } = await env.DB.prepare("SELECT name, file, category, mime, created_at FROM community_music ORDER BY id DESC LIMIT 200").all();
+      return json([...(Array.isArray(results) ? results : []), ...(Array.isArray(snapshot) ? snapshot : [])]);
+    } catch { return json(Array.isArray(snapshot) ? snapshot : []); }
   }
   if (method === "GET" && path.startsWith("/music/file/")) {
     let decoded;
