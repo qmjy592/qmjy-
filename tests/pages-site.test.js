@@ -60,3 +60,14 @@ test("Worker statistics are derived from preserved forum and music data", async 
   assert.match(worker, /songs, posts: databasePosts \+ snapshotPosts/);
   assert.doesNotMatch(worker, /songs: 5, posts: row\?\.posts \|\| 0/);
 });
+
+
+test("music catalog builder includes common Android and Apple browser audio containers", async () => {
+  const builder = await read("tools/build-music-manifest.mjs");
+  for (const ext of [".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus", ".aiff", ".caf", ".3gp", ".amr", ".weba"]) {
+    assert.ok(builder.includes(JSON.stringify(ext)), "missing music extension " + ext);
+  }
+  const adapter = await read("public/github-pages.js");
+  assert.match(adapter, /canPlayType\(mime\)/);
+  assert.match(adapter, /下载原文件/);
+});
