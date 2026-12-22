@@ -1425,6 +1425,46 @@ html { scrollbar-gutter: stable; }
   .container{margin-left:auto!important;margin-right:auto!important}
 }
 </style>
+
+<style>
+/* 音乐原文件下载：柔和粉蓝渐变胶囊按钮 */
+.song-item .music-download-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 34px !important;
+    margin-left: 8px !important;
+    padding: 7px 13px !important;
+    border: 1px solid rgba(255,255,255,0.72) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(120deg, #78cfff 0%, #a9c9ff 52%, #e7b6ed 100%) !important;
+    color: #fff !important;
+    font-size: 0.78rem !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    box-shadow: 0 3px 10px rgba(116, 176, 235, 0.25), inset 0 1px 0 rgba(255,255,255,0.35) !important;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease !important;
+}
+.song-item .music-download-link:hover,
+.song-item .music-download-link:focus-visible {
+    color: #fff !important;
+    filter: saturate(1.08) brightness(1.04) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 5px 14px rgba(116, 176, 235, 0.34) !important;
+    outline: none !important;
+}
+.song-item > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 7px !important;
+}
+.song-item > span button { margin: 0 !important; }
+</style>
+
 </head>
 <body onload="initPage()">
 <div id="petal-container"></div>
