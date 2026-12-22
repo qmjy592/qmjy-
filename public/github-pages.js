@@ -285,7 +285,7 @@
       if (playable) button.addEventListener("click", () => playMusicByIndex(index));
       const download = document.createElement("a");
       download.href = musicFileUrl(track); download.download = String(track.file || track.name || "audio");
-      download.textContent = "下载原文件"; download.style.marginLeft = "8px";
+      download.textContent = "下载原文件"; download.className = "music-download-link";
       controls.append(button, download); row.append(title, controls); list.append(row);
     });
     setText("stat-songs", currentPlaylist.length);
