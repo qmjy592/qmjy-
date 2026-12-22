@@ -61,7 +61,7 @@ jobs:
           if [ -n "$MUSIC_GITHUB_TOKEN" ]; then
             printf '%s' "$MUSIC_GITHUB_TOKEN" | npx --yes wrangler@4 secret put GITHUB_TOKEN --name qmjy-portal
           else
-            echo "::warning::MUSIC_GITHUB_TOKEN is not configured; public music uploads remain unavailable."
+            echo "::error::MUSIC_GITHUB_TOKEN is required for community music uploads."; exit 1
           fi
       - name: Smoke test deployed backend
         shell: bash
