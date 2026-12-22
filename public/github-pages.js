@@ -49,7 +49,13 @@
     return forumCache || [];
   }
   async function getMusic() {
-    if (!musicCache) musicCache = await readJson("./data/music.json", []);
+    try {
+      const response = await nativeFetch(API_BASE + "/music/list", { cache: "no-store", mode: "cors" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      musicCache = await response.json();
+    } catch (_) {
+      if (!musicCache) musicCache = await readJson("./data/music.json", []);
+    }
     return musicCache || [];
   }
   window.fetch = async function(input, init = {}) {
@@ -301,10 +307,39 @@
     if (document.getElementById("playlist-modal")?.classList.contains("show")) renderPlaylist();
   };
   window.requestMusicUpload = () => {
-    window.open("https://github.com/" + REPO + "/tree/main/public/music", "_blank", "noopener,noreferrer");
-    showToast("当前在线上传服务尚未启用；可通过仓库添加音频文件。");
+    const input = document.getElementById("music-upload");
+    if (input) input.click();
   };
-  window.uploadMusic = () => requestMusicUpload();
+  window.uploadMusic = async function(event) {
+    const input = event?.target;
+    const files = Array.from(input?.files || []);
+    if (!files.length) return;
+    const category = window.prompt("请输入歌曲分类（留空为未分类）", "未分类");
+    if (category === null) { input.value = ""; return; }
+    let uploaded = 0;
+    try {
+      for (const file of files) {
+        if (file.size <= 0 || file.size > 8_000_000) throw new Error(file.name + "：文件必须大于 0 且不超过 8 MB。");
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (!MUSIC_MIME_TYPES[ext]) throw new Error(file.name + "：不支持此音乐格式。");
+        const query = new URLSearchParams({ name: file.name, category: category.trim() || "未分类" });
+        const response = await window.fetch("/music/upload?" + query.toString(), {
+          method: "POST",
+          headers: { "Content-Type": file.type || MUSIC_MIME_TYPES[ext] || "application/octet-stream" },
+          body: file
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || file.name + " 上传失败");
+        uploaded++;
+      }
+      musicCache = null;
+      await window.loadMusicList();
+      showToast("成功上传 " + uploaded + " 首音乐，已保存到云端。");
+    } catch (error) {
+      showToast((uploaded ? "已上传 " + uploaded + " 首；" : "") + (error.message || "音乐上传失败"));
+      if (uploaded) { musicCache = null; await window.loadMusicList(); }
+    } finally { if (input) input.value = ""; }
+  };
 
   window.loadPosts = async function() {
     const list = document.getElementById("post-list"); if (!list) return;
