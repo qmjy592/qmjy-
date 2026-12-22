@@ -246,26 +246,54 @@
     reader.readAsDataURL(file); event.target.value = "";
   };
 
+  const MUSIC_MIME_TYPES = {
+    mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac",
+    wav: "audio/wav", wave: "audio/wav", flac: "audio/flac", ogg: "audio/ogg",
+    oga: "audio/ogg", opus: "audio/ogg; codecs=opus", aif: "audio/aiff",
+    aiff: "audio/aiff", caf: "audio/x-caf", "3gp": "audio/3gpp",
+    amr: "audio/amr", weba: "audio/webm", webm: "audio/webm"
+  };
+  function musicFileUrl(track) {
+    const file = String(track.file || "").split("/").map(encodeURIComponent).join("/");
+    return new URL("./music/" + file, document.baseURI).href;
+  }
+  function musicMime(track) {
+    if (track.mime) return track.mime;
+    const ext = String(track.file || track.name || "").split(".").pop().toLowerCase();
+    return MUSIC_MIME_TYPES[ext] || "";
+  }
   window.loadMusicList = async function() {
     currentPlaylist = await getMusic();
     const list = document.getElementById("music-list"); if (!list) return;
     list.replaceChildren();
+    const audio = document.getElementById("global-audio");
     currentPlaylist.forEach((track, index) => {
       const row = document.createElement("div"); row.className = "song-item";
       const title = document.createElement("strong"); title.textContent = "🎵 " + track.name;
-      const button = document.createElement("button"); button.textContent = "播放";
-      button.addEventListener("click", () => playMusicByIndex(index));
-      row.append(title, button); list.append(row);
+      const controls = document.createElement("span");
+      const mime = musicMime(track);
+      const playable = !!audio && !!mime && audio.canPlayType(mime) !== "";
+      const button = document.createElement("button");
+      button.textContent = playable ? "播放" : "此浏览器不支持";
+      button.disabled = !playable;
+      if (playable) button.addEventListener("click", () => playMusicByIndex(index));
+      const download = document.createElement("a");
+      download.href = musicFileUrl(track); download.download = String(track.file || track.name || "audio");
+      download.textContent = "下载原文件"; download.style.marginLeft = "8px";
+      controls.append(button, download); row.append(title, controls); list.append(row);
     });
     setText("stat-songs", currentPlaylist.length);
   };
   window.playMusicByIndex = function(index) {
     if (index < 0 || index >= currentPlaylist.length) return;
-    currentSongIndex = index;
     const track = currentPlaylist[index], audio = document.getElementById("global-audio");
     if (!audio || !track.file) return;
-    const file = track.file.split("/").map(encodeURIComponent).join("/");
-    audio.pause(); audio.src = new URL("./music/" + file, document.baseURI).href; audio.load();
+    const mime = musicMime(track);
+    if (!mime || audio.canPlayType(mime) === "") {
+      showToast("当前浏览器无法直接解码此格式，可下载原文件。"); return;
+    }
+    currentSongIndex = index;
+    audio.pause(); audio.src = musicFileUrl(track); audio.load();
     setText("player-song-name", track.name); setText("play-btn", "⏸");
     document.getElementById("player-bar")?.classList.remove("hidden", "collapsed");
     setText("toggle-collapse-btn", "➖");
@@ -274,7 +302,7 @@
   };
   window.requestMusicUpload = () => {
     window.open("https://github.com/" + REPO + "/tree/main/public/music", "_blank", "noopener,noreferrer");
-    showToast("请将歌曲提交到仓库 public/music/，合并后曲库自动更新。");
+    showToast("当前在线上传服务尚未启用；可通过仓库添加音频文件。");
   };
   window.uploadMusic = () => requestMusicUpload();
 
