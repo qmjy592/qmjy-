@@ -126,3 +126,47 @@ test("music file endpoint accepts mobile-browser audio formats and returns their
     assert.equal(response.headers.get("content-type"), expectedType, file);
   }
 });
+
+
+test("community music uploads are public and persist files through the server-side GitHub token", async (t) => {
+  let githubUrl = "";
+  let githubPayload;
+  t.mock.method(globalThis, "fetch", async (input, init = {}) => {
+    githubUrl = String(input instanceof Request ? input.url : input);
+    githubPayload = JSON.parse(init.body || "{}");
+    return new Response(JSON.stringify({ content: { path: "public/music/community/test.mp3" } }), { status: 201 });
+  });
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      const statement = { sql, args: [],
+        bind(...args) { this.args = args; return this; },
+        async run() { statements.push({ sql: this.sql, args: this.args }); return {}; },
+        async first() {
+          if (this.sql.includes("SELECT count")) return { count: 1 };
+          return null;
+        },
+        async all() { return { results: [] }; }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request("https://portal.example/music/upload?name=public-song.mp3&category=独立音乐", {
+    method: "POST",
+    headers: { "content-type": "audio/mpeg", "content-length": "4" },
+    body: new Uint8Array([1, 2, 3, 4])
+  }), { ...env, DB: db, GITHUB_TOKEN: "server-only-token" });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).status, "ok");
+  assert.match(githubUrl, /api.github.com\/repos\/qmjy1\/qmjy1\.github\.io\/contents\/public\/music\/community\//);
+  assert.equal(githubPayload.branch, "main");
+  assert.ok(githubPayload.content);
+  assert.ok(statements.some(item => item.sql.includes("INSERT INTO community_music")));
+});
+
+test("community music upload fails safely when server-side storage is not configured", async () => {
+  const response = await worker.fetch(new Request("https://portal.example/music/upload?name=test.mp3", {
+    method: "POST", headers: { "content-type": "audio/mpeg" }, body: new Uint8Array([1])
+  }), env);
+  assert.equal(response.status, 503);
+});
