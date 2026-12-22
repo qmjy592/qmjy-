@@ -261,7 +261,7 @@
   };
   function musicFileUrl(track) {
     const file = String(track.file || "").split("/").map(encodeURIComponent).join("/");
-    return new URL("./music/" + file, document.baseURI).href;
+    return API_BASE + "/music/file/" + file;
   }
   function musicMime(track) {
     if (track.mime) return track.mime;
