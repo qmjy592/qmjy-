@@ -1,4 +1,5 @@
 name: Deploy Cloudflare Worker
+# Production deploys run from main pushes; workflow_dispatch is retained for manual recovery.
 
 on:
   push:
