@@ -276,18 +276,41 @@ async function handle(request, env) {
     return new Response(media.body, { status: media.status, headers: responseHeaders });
   }
   if (method === "POST" && path === "/music/upload") {
-    const denied = await requireAdmin(request, env); if (denied) return denied;
     try {
-      const data = await readJson(request, 15_000_000);
-      const name = safeName(data.name), ext = name.split(".").pop().toLowerCase();
-      if (!name || !["mp3","wav","ogg","m4a"].includes(ext)) return bad("音乐格式不支持");
-      const category = safeName(data.category || "未分类") || "未分类";
-      const match = String(data.data || "").match(/^data:audio\/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/);
-      if (!match) return bad("音频数据格式无效");
-      const bytes = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0));
-      if (bytes.byteLength > 10_000_000) return bad("单个音乐文件不能超过 10 MB");
-      return json({ error: "当前免费部署不提供在线音乐上传；请通过 GitHub 更新 music/ 目录。" }, 501);
-    } catch (e) { return bad(e.message); }
+      if (!env.GITHUB_TOKEN) return json({ error: "在线音乐存储尚未配置，请稍后再试。" }, 503);
+      if (!(await checkRateLimit(env, request, "music-upload", 3, 3600))) return bad("每个网络地址每小时最多上传 3 首音乐。", 429);
+      const url = new URL(request.url);
+      const rawName = safeName(url.searchParams.get("name") || "");
+      const ext = rawName.split(".").pop().toLowerCase();
+      const mimeTypes = { mp3:"audio/mpeg", m4a:"audio/mp4", mp4:"audio/mp4", aac:"audio/aac", wav:"audio/wav", wave:"audio/wav", flac:"audio/flac", ogg:"audio/ogg", oga:"audio/ogg", opus:"audio/ogg; codecs=opus", aif:"audio/aiff", aiff:"audio/aiff", caf:"audio/x-caf", "3gp":"audio/3gpp", amr:"audio/amr", weba:"audio/webm", webm:"audio/webm" };
+      if (!rawName || !mimeTypes[ext]) return bad("音乐格式不支持");
+      const declaredLength = Number(request.headers.get("content-length") || 0);
+      if (declaredLength > 8_000_000) return bad("单个音乐文件不能超过 8 MB", 413);
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (!bytes.length || bytes.byteLength > 8_000_000) return bad("音乐文件为空或超过 8 MB", 413);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      const duplicate = await env.DB.prepare("SELECT id FROM community_music WHERE sha256=?").bind(hash).first();
+      if (duplicate) return bad("这首音乐已经存在，无需重复上传。", 409);
+      const category = safeName(url.searchParams.get("category") || "未分类").slice(0, 40) || "未分类";
+      const id = crypto.randomUUID();
+      const file = "community/" + id + "." + ext;
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+      }
+      const githubResponse = await fetch("https://api.github.com/repos/qmjy1/qmjy1.github.io/contents/public/music/" + file, {
+        method: "PUT",
+        headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "qmjy-portal-music-uploader" },
+        body: JSON.stringify({ message: "Add community music: " + rawName, content: btoa(binary), branch: "main" }),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (!githubResponse.ok) return json({ error: "音乐文件保存失败，请稍后重试。" }, 502);
+      const displayName = rawName.slice(0, Math.max(1, rawName.length - ext.length - 1));
+      await env.DB.prepare("INSERT INTO community_music(name,file,category,mime,sha256) VALUES(?,?,?,?,?)")
+        .bind(displayName, file, category, mimeTypes[ext], hash).run();
+      return json({ status: "ok", name: displayName, file, category, mime: mimeTypes[ext] }, 201);
+    } catch (e) { return bad(e.message || "音乐上传失败", 503); }
   }
   if (method === "POST" && path === "/ai/owner-login") {
     if (!env.OWNER_MODE_PASSWORD || env.OWNER_MODE_PASSWORD.length < 16) return json({ error: "主人模式尚未配置或密码强度不足。" }, 503);
